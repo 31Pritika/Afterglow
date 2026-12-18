@@ -1,24 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import type { Context } from '../lib/api'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
-function linesFor(c: Context) {
-  return [
-    'Lighting the lanterns…',
-    `Listening for what ${c.occasion} means to your ${c.group}…`,
-    c.remote ? 'Drawing one thread between every city…' : 'Pulling the chairs a little closer…',
-    'Choosing a voice for your host…',
-    'Hiding one moment that never happened…',
-    'Writing the last line first…',
-  ]
-}
+type Props = { lines: string[]; eyebrow?: string; testId?: string }
 
 /** The host is "writing": lines appear one by one under a slowly drawing ember rule. */
-export default function WritingScene({ context }: { context: Context }) {
+export default function WritingScene({ lines, eyebrow = 'THE HOST IS WRITING', testId = 'writing' }: Props) {
   const reduce = useReducedMotion()
-  const lines = linesFor(context)
   const [shown, setShown] = useState(1)
 
   useEffect(() => {
@@ -29,7 +18,7 @@ export default function WritingScene({ context }: { context: Context }) {
 
   return (
     <motion.section
-      data-testid="writing"
+      data-testid={testId}
       aria-live="polite"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -37,7 +26,7 @@ export default function WritingScene({ context }: { context: Context }) {
       transition={{ duration: 1 }}
       className="flex min-h-[70svh] flex-col justify-center"
     >
-      <p className="text-[0.68rem] tracking-[0.42em] text-parchment/45">THE HOST IS WRITING</p>
+      <p className="text-[0.68rem] tracking-[0.42em] text-parchment/45">{eyebrow}</p>
 
       <div className="relative mt-6 h-px w-full bg-parchment/10">
         <motion.div

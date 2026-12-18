@@ -46,6 +46,18 @@ function chipsFor(c: Context): string[] {
   return chips
 }
 
+/** The lines shown while the experience itself is being written on /create. */
+function creationLines(c: Context) {
+  return [
+    'Lighting the lanterns…',
+    `Listening for what ${c.occasion} means to your ${c.group}…`,
+    c.remote ? 'Drawing one thread between every city…' : 'Pulling the chairs a little closer…',
+    'Choosing a voice for your host…',
+    'Hiding one moment that never happened…',
+    'Writing the last line first…',
+  ]
+}
+
 export default function CreatePage() {
   const reduce = useReducedMotion()
   const prompt = (useLocation().state as { prompt?: string } | null)?.prompt
@@ -252,7 +264,7 @@ export default function CreatePage() {
             </motion.section>
           )}
 
-          {phase.name === 'writing' && understood && <WritingScene key="writing" context={understood.context} />}
+          {phase.name === 'writing' && understood && <WritingScene key="writing" lines={creationLines(understood.context)} />}
 
           {phase.name === 'reveal' && <ExperienceReveal key="reveal" pkg={phase.pkg} />}
         </AnimatePresence>

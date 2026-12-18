@@ -82,6 +82,16 @@ export type Phase = 'lobby' | 'input' | 'thinking' | 'reveal' | 'finale'
 export type Creds = { player_id: string; token: string }
 export type PlayerView = { id: string; name: string; role: string; is_host: boolean }
 
+export type EntryView = { id: string; text: string; yours: boolean }
+export type Chronicle = { lines: string[]; commentary: string[] }
+export type RevealView = {
+  fake_id: string
+  entries: { id: string; text: string; author: string; is_fake: boolean; voters: string[] }[]
+  spotted_by: string[]
+  awards: { title: string; line: string; names: string[] }[]
+  chronicle: Chronicle
+}
+
 export type RoomView = {
   kind: 'player'
   code: string
@@ -102,6 +112,16 @@ export type RoomView = {
   players: PlayerView[]
   current_stage: StagePlan | null
   you: { id: string; name: string; role: Role; role_index: number; is_host: boolean }
+  /** Player ids who have answered the current stage (never what they wrote). */
+  submitted: string[]
+  your_submission: string | null
+  /** Host only: seconds until "Don't wait for everyone" is allowed. */
+  advance_in: number | null
+  /** Decoy stage, before the reveal: anonymous entries. */
+  entries: EntryView[] | null
+  reveal: RevealView | null
+  /** Which AI-written pieces came from the fallback, e.g. { decoy: 'fallback' }. */
+  sources: Partial<Record<'decoy' | 'chronicle', Source>>
 }
 
 export type PublicRoomView = {
@@ -131,6 +151,15 @@ export function getRoom(code: string, creds: Creds | null, signal?: AbortSignal)
 
 export const startRoom = (code: string, creds: Creds) =>
   request<RoomView>(`/api/rooms/${code}/start`, { method: 'POST', body: JSON.stringify(creds) })
+
+export const submitAnswer = (code: string, creds: Creds, value: string) =>
+  request<RoomView>(`/api/rooms/${code}/submit`, { method: 'POST', body: JSON.stringify({ ...creds, value }) })
+
+export const advanceRoom = (code: string, creds: Creds) =>
+  request<RoomView>(`/api/rooms/${code}/advance`, { method: 'POST', body: JSON.stringify(creds) })
+
+export const continueRoom = (code: string, creds: Creds) =>
+  request<RoomView>(`/api/rooms/${code}/continue`, { method: 'POST', body: JSON.stringify(creds) })
 
 /** "40 min" → 40, "1 hour" → 60 */
 export function parseMinutes(option: string): number | null {
