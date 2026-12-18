@@ -2,15 +2,27 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, HTTPException  # noqa: E402
+from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from app import ai, engine  # noqa: E402
-from app.models import Context, ExperiencePackage, FollowUp, Source  # noqa: E402
+from app import ai, engine, rooms  # noqa: E402
+from app.models import (  # noqa: E402
+    Context,
+    ExperiencePackage,
+    FollowUp,
+    PublicRoomView,
+    RoomView,
+    Source,
+)
 from app.store import store  # noqa: E402
 
 app = FastAPI(title="AFTERGLOW API")
+
+
+@app.exception_handler(rooms.RoomError)
+def room_error(_: Request, exc: rooms.RoomError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status, content={"detail": exc.message})
 
 
 @app.get("/api/health")
@@ -61,3 +73,55 @@ def get_experience(package_id: str) -> ExperiencePackage:
     if package is None:
         raise HTTPException(status_code=404, detail="Experience not found")
     return package
+
+
+# ——— Rooms ———
+
+
+class CreateRoomRequest(BaseModel):
+    package_id: str
+    host_name: str = Field(min_length=1, max_length=40)
+
+
+class JoinRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+
+
+class Credentials(BaseModel):
+    player_id: str
+    token: str
+
+
+class Joined(BaseModel):
+    player_id: str
+    token: str
+
+
+class RoomCreated(Joined):
+    code: str
+
+
+@app.post("/api/rooms")
+def create_room(body: CreateRoomRequest) -> RoomCreated:
+    package = store.get_package(body.package_id)
+    if package is None:
+        raise HTTPException(status_code=404, detail="Experience not found")
+    room, host = rooms.create_room(package, body.host_name)
+    return RoomCreated(code=room.code, player_id=host.id, token=host.token)
+
+
+@app.post("/api/rooms/{code}/join")
+def join_room(code: str, body: JoinRequest) -> Joined:
+    player = rooms.join(code, body.name)
+    return Joined(player_id=player.id, token=player.token)
+
+
+@app.get("/api/rooms/{code}")
+def get_room(code: str, player_id: str | None = None, token: str | None = None) -> RoomView | PublicRoomView:
+    return rooms.view_for(rooms.get_room(code), player_id, token)
+
+
+@app.post("/api/rooms/{code}/start")
+def start_room(code: str, body: Credentials) -> RoomView:
+    room = rooms.start(code, body.player_id, body.token)
+    return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
