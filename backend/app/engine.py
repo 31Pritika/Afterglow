@@ -5,6 +5,7 @@ The AI only writes content. Structure (stage order, counts, timing) is enforced 
 
 import logging
 import re
+from collections.abc import Callable
 from typing import TypeVar
 
 from pydantic import BaseModel
@@ -31,9 +32,22 @@ DEFAULT_MINUTES = 40
 
 # ---------- shared: validate → retry once with the error → caller falls back ----------
 
-def _ask_with_retry(prompt: str, model_cls: type[T], system_prompt: str) -> T | None:
+def _ask_with_retry(
+    prompt: str,
+    model_cls: type[T],
+    system_prompt: str,
+    check: Callable[[T], str | None] | None = None,
+) -> T | None:
+    """Parse into model_cls; `check` may reject valid-but-wrong content (returns the reason)."""
+
+    def attempt(p: str) -> T:
+        out = ai.ask_structured(p, model_cls, system_prompt)
+        if check and (problem := check(out)):
+            raise ai.AIError(f"Content check failed: {problem}")
+        return out
+
     try:
-        return ai.ask_structured(prompt, model_cls, system_prompt)
+        return attempt(prompt)
     except ai.AIError as first:
         log.warning("AI attempt 1 failed for %s: %s", model_cls.__name__, first)
         if "AI_FORCE_FALLBACK" in str(first) or "not set" in str(first):
@@ -43,7 +57,7 @@ def _ask_with_retry(prompt: str, model_cls: type[T], system_prompt: str) -> T | 
             "Fix it and answer again."
         )
         try:
-            return ai.ask_structured(retry, model_cls, system_prompt)
+            return attempt(retry)
         except ai.AIError as second:
             log.warning("AI attempt 2 failed for %s: %s", model_cls.__name__, second)
             return None
