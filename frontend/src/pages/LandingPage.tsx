@@ -69,7 +69,7 @@ export default function LandingPage() {
           variants={container}
           initial="hidden"
           animate="show"
-          className="mx-auto flex min-h-[100svh] w-full max-w-[42rem] flex-col justify-center px-6 pb-24 pt-16 sm:px-8"
+          className="mx-auto flex min-h-[100svh] w-full max-w-[42rem] flex-col justify-center px-6 pb-24 pt-16 sm:px-8 lg:max-w-[48rem]"
         >
           <motion.div variants={item} className="flex items-center gap-3">
             <span className="h-1.5 w-1.5 rounded-full bg-ember shadow-[0_0_12px_2px_rgba(232,147,58,0.7)]" />
@@ -92,11 +92,19 @@ export default function LandingPage() {
             What would you like to experience <em className="font-normal text-ember-glow">tonight?</em>
           </motion.h1>
 
+          <motion.p
+            variants={item}
+            className="mt-5 max-w-[32rem] text-[0.95rem] leading-relaxed text-parchment-dim sm:text-base"
+          >
+            Describe the moment. AFTERGLOW writes an experience your whole group plays together —
+            from anywhere.
+          </motion.p>
+
           <motion.div variants={item} className="mt-10 sm:mt-12">
             <PromptBox ref={inputRef} value={prompt} onChange={setPrompt} onSubmit={submit} />
           </motion.div>
 
-          <motion.div variants={item} className="mt-6 flex flex-wrap gap-2.5">
+          <motion.div variants={item} className="mt-6 flex flex-wrap gap-2.5 lg:flex-nowrap lg:gap-2">
             {CHIPS.map((c) => (
               <button
                 key={c.label}
@@ -105,7 +113,7 @@ export default function LandingPage() {
                   setPrompt(c.text)
                   inputRef.current?.focus()
                 }}
-                className="rounded-full border border-parchment/15 px-4 py-2 text-[0.82rem] text-parchment/70 transition-colors duration-300 hover:border-ember/60 hover:text-parchment focus-visible:border-ember focus-visible:text-parchment focus-visible:outline-none active:bg-ember/10"
+                className="shrink-0 whitespace-nowrap rounded-full border border-parchment/15 px-4 py-2 text-[0.82rem] lg:px-3.5 lg:text-[0.8rem] text-parchment/70 transition-colors duration-300 hover:border-ember/60 hover:text-parchment focus-visible:border-ember focus-visible:text-parchment focus-visible:outline-none active:bg-ember/10"
               >
                 {c.label}
               </button>
@@ -117,7 +125,7 @@ export default function LandingPage() {
               type="button"
               onClick={submit}
               disabled={!canSubmit}
-              className="group relative inline-flex items-center gap-3 rounded-full bg-ember px-7 py-3.5 text-[0.95rem] font-medium text-ink shadow-[0_8px_40px_-8px_rgba(232,147,58,0.55)] transition-all duration-500 ease-glow hover:bg-ember-glow hover:shadow-[0_10px_50px_-6px_rgba(232,147,58,0.75)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember-glow disabled:cursor-not-allowed disabled:bg-parchment/10 disabled:text-parchment/35 disabled:shadow-none"
+              className="group relative inline-flex items-center gap-3 rounded-full border border-ember bg-ember px-7 py-3.5 text-[0.95rem] font-medium text-ink shadow-[0_8px_40px_-8px_rgba(232,147,58,0.6)] transition-all duration-700 ease-glow enabled:hover:border-ember-glow enabled:hover:bg-ember-glow enabled:hover:shadow-[0_10px_50px_-6px_rgba(232,147,58,0.8)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember-glow disabled:cursor-not-allowed disabled:border-ember/45 disabled:bg-transparent disabled:text-ember-glow/45 disabled:shadow-[0_0_0_0_rgba(232,147,58,0)]"
             >
               Create the experience
               <span aria-hidden className="transition-transform duration-500 ease-glow group-enabled:group-hover:translate-x-1">

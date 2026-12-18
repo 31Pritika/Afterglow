@@ -30,6 +30,13 @@ const PromptBox = forwardRef<HTMLTextAreaElement, Props>(function PromptBox(
     return () => clearInterval(t)
   }, [reduce, value])
 
+  // Autofocus on desktop only — on touch devices it would pop the keyboard.
+  useEffect(() => {
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      innerRef.current?.focus({ preventScroll: true })
+    }
+  }, [])
+
   // Auto-grow.
   useLayoutEffect(() => {
     const el = innerRef.current
@@ -62,7 +69,7 @@ const PromptBox = forwardRef<HTMLTextAreaElement, Props>(function PromptBox(
           className="relative z-10 block min-h-[5.5rem] w-full resize-none bg-transparent pb-4 font-display text-[1.45rem] leading-snug text-parchment caret-ember outline-none sm:text-[1.75rem]"
         />
         {!value && (
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 font-display text-[1.45rem] italic leading-snug text-parchment/35 sm:text-[1.75rem]">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 font-display text-[1.45rem] italic leading-snug text-parchment/20 sm:text-[1.75rem]">
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={idx}

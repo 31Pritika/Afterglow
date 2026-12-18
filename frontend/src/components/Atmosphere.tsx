@@ -12,6 +12,10 @@ function seeded(seed: number) {
   }
 }
 
+// Opaque at the far edges, transparent across the widest content column (68rem).
+const EMBER_MASK =
+  'linear-gradient(to right, #000 0, #000 max(0px, calc(50% - 40rem)), transparent max(1.25rem, calc(50% - 34rem)), transparent min(calc(100% - 1.25rem), calc(50% + 34rem)), #000 min(100%, calc(50% + 40rem)), #000 100%)'
+
 type Props = { embers?: number }
 
 /** Fixed background: afterglow horizon, film grain and a few drifting embers. */
@@ -37,15 +41,15 @@ export default function Atmosphere({ embers = 14 }: Props) {
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(to bottom, #0b0908 0%, #0f0b09 45%, #1a0f0a 78%, #26130b 100%)',
+            'linear-gradient(to bottom, #0b0908 0%, #0f0b09 40%, #1c100a 72%, #2e160b 100%)',
         }}
       />
       <div
-        className="absolute left-1/2 h-[70vh] w-[180vw] -translate-x-1/2 sm:w-[140vw]"
+        className="absolute left-1/2 h-[90vh] w-[190vw] -translate-x-1/2 sm:w-[150vw]"
         style={{
-          bottom: '-38vh',
+          bottom: '-44vh',
           background:
-            'radial-gradient(ellipse at center, rgba(232,147,58,0.34) 0%, rgba(176,82,32,0.22) 28%, rgba(110,42,18,0.10) 52%, transparent 72%)',
+            'radial-gradient(ellipse at center, rgba(240,140,48,0.40) 0%, rgba(196,86,30,0.26) 26%, rgba(122,44,16,0.12) 50%, transparent 72%)',
           filter: 'blur(8px)',
         }}
       />
@@ -59,6 +63,8 @@ export default function Atmosphere({ embers = 14 }: Props) {
         }}
       />
 
+      {/* Embers live only in the side margins: masked out over the content column. */}
+      <div className="absolute inset-0" style={{ maskImage: EMBER_MASK, WebkitMaskImage: EMBER_MASK }}>
       {particles.map((p) => (
         <span
           key={p.id}
@@ -78,6 +84,7 @@ export default function Atmosphere({ embers = 14 }: Props) {
           }
         />
       ))}
+      </div>
 
       {/* film grain */}
       <div

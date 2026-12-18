@@ -24,6 +24,15 @@ for (const size of [
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 
+    if (size.width >= 1024) {
+      // chips sit on one row, and the textarea is autofocused on desktop
+      const tops = await page.locator('main section').first().getByRole('button', { name: /,|evening/ })
+        .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(tops).toHaveLength(3);
+      expect(new Set(tops).size).toBe(1);
+      await expect(page.getByLabel(INPUT)).toBeFocused();
+    }
+
     await page.screenshot({ path: `${SHOTS}/landing-${size.width}.png` });
     // The atmosphere is position:fixed, which full-page captures stitch badly; scroll instead.
     await page.locator('#how').evaluate((el) => el.scrollIntoView({ block: 'start' }));
