@@ -1,13 +1,46 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #120d0a;
-  --color-ink-soft: #1d1612;
+  /* Ink — warm near-black night */
+  --color-ink: #0f0b09;
+  --color-ink-soft: #17110d;
+  --color-ink-raised: #221913;
+
+  /* Parchment — warm off-white text */
   --color-parchment: #efe4d2;
+  --color-parchment-dim: #a8998a;
+
+  /* The one accent: ember */
   --color-ember: #e8933a;
+  --color-ember-glow: #f6c27f;
+  --color-ember-deep: #8a3f17;
+
   --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+
+  --ease-glow: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-drift: drift var(--drift-duration, 28s) linear infinite;
+
+  @keyframes drift {
+    0% { transform: translate3d(0, 0, 0); opacity: 0; }
+    10% { opacity: var(--ember-opacity, 0.7); }
+    50% { transform: translate3d(var(--drift-sway, 12px), -45vh, 0); }
+    85% { opacity: var(--ember-opacity, 0.7); }
+    100% { transform: translate3d(calc(var(--drift-sway, 12px) * -0.6), -95vh, 0); opacity: 0; }
+  }
 }
 
-html, body, #root { height: 100%; }
-body { @apply bg-ink text-parchment font-sans antialiased; }
+html { background: var(--color-ink); scroll-behavior: smooth; }
+html, body, #root { min-height: 100%; }
+body {
+  @apply text-parchment font-sans antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+::selection { background: color-mix(in srgb, var(--color-ember) 35%, transparent); color: var(--color-parchment); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-drift { animation: none; opacity: 0; }
+}
