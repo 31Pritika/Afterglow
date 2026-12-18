@@ -65,14 +65,13 @@ for (const size of [
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${SHOTS}/create-${w}-journey.png` });
 
-    // 5. Open the room (stub)
+    // 5. Open the room → host lobby
     const open = page.getByRole('button', { name: 'Open the room' });
     await expect(open).toBeDisabled();
     await page.getByPlaceholder('What should everyone call you?').fill('Asha');
     await open.click();
-    await expect(page.getByRole('status')).toContainText('Rooms open in the next chapter');
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: `${SHOTS}/create-${w}-room.png` });
+    await expect(page).toHaveURL(/\/r\/[A-HJKMNP-Z2-9]{6}$/);
+    await expect(page.getByTestId('host-lobby')).toBeVisible({ timeout: 10_000 });
   });
 }
 
