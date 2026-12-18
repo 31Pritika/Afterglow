@@ -61,7 +61,7 @@ export default function HostLobby({ room, onBegin }: Props) {
           initial={{ opacity: 0, letterSpacing: reduce ? '0.28em' : '0.6em' }}
           animate={{ opacity: 1, letterSpacing: '0.28em' }}
           transition={{ duration: 1.6, ease: EASE }}
-          className="mt-2 font-display text-[clamp(3.2rem,15vw,5.5rem)] font-light leading-none text-ember-glow [text-shadow:0_0_40px_rgba(232,147,58,0.35)]"
+          className="mt-2 font-display text-[clamp(3.2rem,15vw,5.5rem)] font-light leading-none text-ember-glow [font-variant-numeric:lining-nums] [text-shadow:0_0_40px_rgba(232,147,58,0.35)]"
         >
           {room.code}
         </motion.p>
