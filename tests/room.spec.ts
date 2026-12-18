@@ -1,21 +1,7 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { createAndOpen, PHONE, SHOTS } from './helpers';
 
 // Two browser contexts = two players. Backend runs offline (AI_FORCE_FALLBACK=1).
-const SHOTS = 'tests/screenshots';
-const PHONE = { width: 390, height: 844 };
-
-async function createAndOpen(page: Page, host: string) {
-  await page.goto('/');
-  await page.getByLabel('Describe the moment you want to experience').fill(
-    "New Year's Eve with my family, 4 of us in 3 cities, 40 minutes",
-  );
-  await page.getByRole('button', { name: 'Create the experience' }).click();
-  await page.getByRole('button', { name: 'Write our experience' }).click({ timeout: 15_000 });
-  await expect(page.getByTestId('reveal')).toBeVisible({ timeout: 20_000 });
-  await page.getByPlaceholder('What should everyone call you?').fill(host);
-  await page.getByRole('button', { name: 'Open the room' }).click();
-  await expect(page.getByTestId('host-lobby')).toBeVisible({ timeout: 10_000 });
-}
 
 test('host opens a room, guest joins by link, both begin stage 1', async ({ browser, baseURL }) => {
   test.setTimeout(90_000);
@@ -78,7 +64,7 @@ test('host opens a room, guest joins by link, both begin stage 1', async ({ brow
   // Host begins → both on stage 1
   await host.getByRole('button', { name: 'Begin' }).click();
   for (const page of [host, guest]) {
-    await expect(page.getByTestId('stage-opening')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId('gather')).toBeVisible({ timeout: 5_000 });
     await expect(page.getByText('STAGE 1 OF 4')).toBeVisible();
   }
   const hostTitle = await host.getByTestId('stage-title').textContent();
