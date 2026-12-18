@@ -2,14 +2,18 @@ import { AnimatePresence } from 'framer-motion'
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Atmosphere from '../components/Atmosphere'
+import DecoyVote from '../components/room/DecoyVote'
+import GatherStage from '../components/room/GatherStage'
 import GuestLobby from '../components/room/GuestLobby'
 import HostLobby from '../components/room/HostLobby'
 import JoinScreen from '../components/room/JoinScreen'
 import ReconnectingHint from '../components/room/ReconnectingHint'
+import Reveal from '../components/room/Reveal'
 import RoleReveal from '../components/room/RoleReveal'
 import StageOpening from '../components/room/StageOpening'
+import ThinkingScene from '../components/room/ThinkingScene'
 import { useRoom } from '../hooks/useRoom'
-import { startRoom, type Creds } from '../lib/api'
+import { advanceRoom, continueRoom, startRoom, submitAnswer, type Creds } from '../lib/api'
 import { loadCreds, markRoleSeen, roleSeen, saveCreds } from '../lib/identity'
 
 export default function RoomPage() {
@@ -29,11 +33,16 @@ export default function RoomPage() {
     setRevealDone(true)
   }, [code])
 
-  const begin = async () => {
+  // Each action posts, then polls at once so every screen moves on together.
+  const act = (call: (c: Creds) => Promise<unknown>) => async () => {
     if (!creds) return
-    await startRoom(code, creds)
+    await call(creds)
     refresh()
   }
+  const begin = act((c) => startRoom(code, c))
+  const advance = act((c) => advanceRoom(code, c))
+  const proceed = act((c) => continueRoom(code, c))
+  const submit = (value: string) => act((c) => submitAnswer(code, c, value))()
 
   let screen: React.ReactNode = null
   if (missing) {
@@ -53,7 +62,15 @@ export default function RoomPage() {
     else if (!revealDone) screen = <RoleReveal key="reveal" role={view.you.role} onDone={finishReveal} />
     else screen = <GuestLobby key="guest" room={view} />
   } else if (view) {
-    screen = <StageOpening key={`stage-${view.stage_index}`} room={view} />
+    const kind = view.current_stage?.kind
+    const at = view.stage_index
+    if (view.phase === 'thinking') screen = <ThinkingScene key={`thinking-${at}`} room={view} />
+    else if (view.phase === 'reveal' && view.reveal) screen = <Reveal key={`reveal-${at}`} room={view} onContinue={proceed} />
+    else if (view.phase === 'input' && kind === 'gather')
+      screen = <GatherStage key={`gather-${at}`} room={view} onSubmit={submit} onAdvance={advance} />
+    else if (view.phase === 'input' && kind === 'decoy' && view.entries)
+      screen = <DecoyVote key={`decoy-${at}`} room={view} onSubmit={submit} onAdvance={advance} />
+    else screen = <StageOpening key={`stage-${at}`} room={view} />
   }
 
   return (
