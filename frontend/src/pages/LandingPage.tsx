@@ -19,7 +19,25 @@ const CHIPS = [
   },
 ]
 
-const EASE = [0.22, 1, 0.36, 1] as const
+const STEPS = [
+  {
+    numeral: 'I',
+    title: 'Tell us the moment',
+    body: 'One sentence: the occasion, who’s coming, how long you have.',
+  },
+  {
+    numeral: 'II',
+    title: 'AFTERGLOW writes it',
+    body: 'An original experience for your group — a story, roles, four stages and a finale.',
+  },
+  {
+    numeral: 'III',
+    title: 'Play it together',
+    body: 'Everyone joins from their phone, wherever they are, and the night unfolds.',
+  },
+]
+
+const EASE =[0.22, 1, 0.36, 1] as const
 
 export default function LandingPage() {
   const reduce = useReducedMotion()
@@ -111,6 +129,84 @@ export default function LandingPage() {
             </span>
           </motion.div>
         </motion.section>
+
+        {/* scroll cue */}
+        <motion.a
+          href="#how"
+          aria-label="How it works"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 2, duration: 1.2 }}
+          className="absolute left-1/2 top-[calc(100svh-4.5rem)] flex -translate-x-1/2 flex-col items-center gap-2 text-[0.65rem] tracking-[0.35em] text-parchment/35 transition-colors hover:text-parchment/70"
+        >
+          HOW IT WORKS
+          <motion.span
+            className="block h-8 w-px bg-linear-to-b from-ember/70 to-transparent"
+            animate={reduce ? undefined : { scaleY: [0.4, 1, 0.4], opacity: [0.4, 1, 0.4] }}
+            style={{ originY: 0 }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+          />
+        </motion.a>
+
+        {/* ——— How it works ——— */}
+        <section id="how" className="mx-auto w-full max-w-[68rem] px-6 pb-36 pt-20 sm:px-8 sm:pt-28">
+          <motion.p
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, margin: '-15%' }}
+            transition={{ duration: 1 }}
+            className="text-center text-[0.68rem] tracking-[0.42em] text-parchment/45"
+          >
+            HOW IT WORKS
+          </motion.p>
+
+          <ol className="relative mt-14 flex flex-col gap-12 md:flex-row md:gap-0">
+            {STEPS.map((s, i) => (
+              <motion.li
+                key={s.numeral}
+                initial={{ opacity: 0, y: reduce ? 0 : 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-15%' }}
+                transition={{ duration: 1, delay: reduce ? 0 : i * 0.22, ease: EASE }}
+                className="relative flex flex-1 gap-6 md:flex-col md:items-center md:gap-5 md:px-8 md:text-center"
+              >
+                {/* numeral + connecting hairline */}
+                <div className="relative flex w-10 shrink-0 flex-col items-center md:w-full md:flex-row md:justify-center">
+                  <span className="font-display text-3xl font-light italic text-ember-glow sm:text-4xl">
+                    {s.numeral}
+                  </span>
+                  {i < STEPS.length - 1 && (
+                    <>
+                      {/* vertical on phone */}
+                      <span aria-hidden className="absolute left-1/2 top-12 h-[calc(100%+1.5rem)] w-px -translate-x-1/2 bg-linear-to-b from-ember/50 to-ember/0 md:hidden" />
+                      {/* horizontal on desktop */}
+                      <span aria-hidden className="absolute left-[calc(50%+2.5rem)] top-1/2 hidden h-px w-[calc(100%-5rem+4rem)] bg-linear-to-r from-ember/50 to-ember/0 md:block" />
+                    </>
+                  )}
+                </div>
+                <div className="min-w-0 pt-1 md:pt-0">
+                  <h3 className="font-display text-2xl leading-tight text-parchment sm:text-[1.7rem]">
+                    {s.title}
+                  </h3>
+                  <p className="mt-2 text-[0.92rem] leading-relaxed text-parchment-dim md:mx-auto md:max-w-[17rem]">
+                    {s.body}
+                  </p>
+                </div>
+              </motion.li>
+            ))}
+          </ol>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, margin: '-10%' }}
+            transition={{ duration: 1.2, delay: reduce ? 0 : 0.6 }}
+            className="mx-auto mt-20 max-w-[34rem] text-center font-display text-xl italic font-light leading-snug text-parchment/75 sm:text-2xl"
+          >
+            Not a list of suggestions — one complete experience, written for your people, played
+            together tonight.
+          </motion.p>
+        </section>
       </main>
     </>
   )
