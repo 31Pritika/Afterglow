@@ -168,7 +168,7 @@ export default function CreatePage() {
                         {understood.source === 'fallback' && <OfflineLabel />}
                       </div>
                       <ul data-testid="understood" className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-2">
-                        {chipsFor(understood.context).map((chip, i) => (
+                        {chipsFor(understood.context).map((chip, i, arr) => (
                           <motion.li
                             key={chip}
                             layout
@@ -177,10 +177,11 @@ export default function CreatePage() {
                             transition={{ duration: 0.7, delay: reduce ? 0 : i * 0.12, ease: EASE }}
                             className="flex items-center gap-1"
                           >
-                            {i > 0 && <span aria-hidden className="px-1 text-ember/60">·</span>}
-                            <span className="rounded-full border border-parchment/12 bg-parchment/[0.03] px-3 py-1 text-[0.85rem] text-parchment/80">
+                            <span className="whitespace-nowrap rounded-full border border-parchment/12 bg-parchment/[0.03] px-3 py-1 text-[0.85rem] text-parchment/80">
                               {chip}
                             </span>
+                            {/* trailing dot, so a wrapped line never starts with one */}
+                            {i < arr.length - 1 && <span aria-hidden className="px-1 text-ember/60">·</span>}
                           </motion.li>
                         ))}
                       </ul>
