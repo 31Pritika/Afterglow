@@ -159,9 +159,10 @@ def awards_for(results: Results) -> list[Award]:
         ))
     if results.most_suspected:
         n = results.most_votes
+        count = ("one", "two", "three", "four", "five", "six", "seven")[n - 1] if n <= 7 else str(n)
         awards.append(Award(
             title="Too good to be true",
-            line=f"A real moment so remarkable that {n} {'person' if n == 1 else 'people'} thought it was invented.",
+            line=f"A real moment so remarkable that {count} of you thought it was invented.",
             player_ids=results.most_suspected,
         ))
     return awards

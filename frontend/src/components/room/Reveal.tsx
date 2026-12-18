@@ -1,10 +1,14 @@
 import { motion, useReducedMotion, type Transition } from 'framer-motion'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { RoomView } from '../../lib/api'
 import OfflineLabel from '../OfflineLabel'
 import { EASE, EMBER_BUTTON, EYEBROW, hostShortName } from './ui'
 
 type Props = { room: RoomView; onContinue: () => Promise<void> }
+
+// Beat timing in seconds (reduced motion compresses it).
+const CHRONICLE_AT = 7.4
+const LINE_GAP = 1.5
 
 const joinNames = (names: string[]) =>
   names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
@@ -30,11 +34,20 @@ export default function Reveal({ room, onContinue }: Props) {
     transition: at(s),
   })
 
-  const CHRONICLE_AT = 7.4
-  const LINE_GAP = 1.5
   const lines = r.chronicle.lines
   const commentaryAt = CHRONICLE_AT + 0.9 + lines.length * LINE_GAP
   const endAt = commentaryAt + 1.2 + r.chronicle.commentary.length * 0.9
+
+  // On a phone the chronicle starts below the fold: bring it up, once, as its beat begins.
+  const chronicleRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const el = chronicleRef.current
+      if (el && el.getBoundingClientRect().top > window.innerHeight * 0.55)
+        el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    }, CHRONICLE_AT * scale * 1000)
+    return () => clearTimeout(t)
+  }, [reduce, scale])
 
   const proceed = async () => {
     setBusy(true)
@@ -98,7 +111,7 @@ export default function Reveal({ room, onContinue }: Props) {
       )}
 
       {/* Beat 4: the chronicle, line by line */}
-      <div className="mt-16" data-testid="chronicle">
+      <div ref={chronicleRef} className="mt-16 scroll-mt-8" data-testid="chronicle">
         <motion.div {...fade(CHRONICLE_AT, 0)} className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className={EYEBROW}>THE CHRONICLE</p>
           {room.sources.chronicle === 'fallback' && <OfflineLabel />}
@@ -145,7 +158,7 @@ export default function Reveal({ room, onContinue }: Props) {
         </ul>
       </motion.div>
 
-      <motion.div {...fade(endAt + 0.6, 0)} className="mt-12">
+      <motion.div {...fade(endAt + 0.6, 0)} data-testid="reveal-end" className="mt-12">
         {room.you.is_host ? (
           <>
             <button type="button" onClick={proceed} disabled={busy} className={EMBER_BUTTON}>
