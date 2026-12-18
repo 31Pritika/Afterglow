@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError, getRoom, type Creds, type PublicRoomView, type RoomView } from '../lib/api'
 
 const POLL_MS = 1500
@@ -15,7 +15,9 @@ type State = {
 export function useRoom(code: string, creds: Creds | null) {
   const [state, setState] = useState<State>({ view: null, reconnecting: false, missing: false })
   const credsRef = useRef(creds)
-  credsRef.current = creds
+  useLayoutEffect(() => {
+    credsRef.current = creds
+  }, [creds])
   const pollRef = useRef<() => void>(() => {})
 
   useEffect(() => {
@@ -64,8 +66,11 @@ export function useRoom(code: string, creds: Creds | null) {
     }
   }, [code])
 
-  /** Poll now, e.g. right after joining or starting. */
-  const refresh = useCallback(() => pollRef.current(), [])
+  /** Poll now, e.g. right after joining (pass the new creds) or starting. */
+  const refresh = useCallback((next?: Creds) => {
+    if (next) credsRef.current = next
+    pollRef.current()
+  }, [])
 
   return { ...state, refresh }
 }
