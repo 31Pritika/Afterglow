@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, HTTPException, Request  # noqa: E402
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
@@ -124,4 +124,29 @@ def get_room(code: str, player_id: str | None = None, token: str | None = None) 
 @app.post("/api/rooms/{code}/start")
 def start_room(code: str, body: Credentials) -> RoomView:
     room = rooms.start(code, body.player_id, body.token)
+    return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
+
+
+class SubmitRequest(Credentials):
+    value: str = Field(max_length=2000)
+
+
+@app.post("/api/rooms/{code}/submit")
+def submit(code: str, body: SubmitRequest, background: BackgroundTasks) -> RoomView:
+    room, step = rooms.submit(code, body.player_id, body.token, body.value)
+    if step is not None:  # this request closed the stage: write the next content after replying
+        background.add_task(rooms.run_step, room.code, step)
+    return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
+
+
+@app.post("/api/rooms/{code}/advance")
+def advance(code: str, body: Credentials, background: BackgroundTasks) -> RoomView:
+    room, step = rooms.advance(code, body.player_id, body.token)
+    background.add_task(rooms.run_step, room.code, step)
+    return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
+
+
+@app.post("/api/rooms/{code}/continue")
+def continue_room(code: str, body: Credentials) -> RoomView:
+    room = rooms.continue_on(code, body.player_id, body.token)
     return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
