@@ -137,11 +137,10 @@ export default function LandingPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 2, duration: 1.2 }}
-          className="absolute left-1/2 top-[calc(100svh-4.5rem)] flex -translate-x-1/2 flex-col items-center gap-2 text-[0.65rem] tracking-[0.35em] text-parchment/35 transition-colors hover:text-parchment/70"
+          className="absolute left-1/2 top-[calc(100svh-4.5rem)] flex -translate-x-1/2 flex-col items-center p-3"
         >
-          HOW IT WORKS
           <motion.span
-            className="block h-8 w-px bg-linear-to-b from-ember/70 to-transparent"
+            className="block h-10 w-px bg-linear-to-b from-ember/70 to-transparent"
             animate={reduce ? undefined : { scaleY: [0.4, 1, 0.4], opacity: [0.4, 1, 0.4] }}
             style={{ originY: 0 }}
             transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
