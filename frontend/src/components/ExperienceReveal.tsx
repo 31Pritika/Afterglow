@@ -1,6 +1,8 @@
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 import { useState } from 'react'
-import type { ExperiencePackage } from '../lib/api'
+import { useNavigate } from 'react-router-dom'
+import { createRoom, type ExperiencePackage } from '../lib/api'
+import { saveCreds } from '../lib/identity'
 import OfflineLabel from './OfflineLabel'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -12,7 +14,23 @@ export default function ExperienceReveal({ pkg }: { pkg: ExperiencePackage }) {
   const reduce = useReducedMotion()
   const { experience: x } = pkg
   const [name, setName] = useState('')
-  const [opened, setOpened] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const navigate = useNavigate()
+
+  const openRoom = async () => {
+    if (!name.trim() || pending) return
+    setPending(true)
+    setError(null)
+    try {
+      const { code, player_id, token } = await createRoom(pkg.id, name.trim())
+      saveCreds(code, { player_id, token })
+      navigate(`/r/${code}`)
+    } catch (e) {
+      setError((e as Error).message)
+      setPending(false)
+    }
+  }
 
   const [hostName, ...hostRest] = x.host_name.split(/,\s*|\s+[—–-]\s+/)
   const hostFlavour = hostRest.join(', ')
@@ -143,7 +161,7 @@ export default function ExperienceReveal({ pkg }: { pkg: ExperiencePackage }) {
           className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-end"
           onSubmit={(e) => {
             e.preventDefault()
-            if (name.trim()) setOpened(true)
+            void openRoom()
           }}
         >
           <label className="block flex-1">
@@ -159,21 +177,21 @@ export default function ExperienceReveal({ pkg }: { pkg: ExperiencePackage }) {
           </label>
           <button
             type="submit"
-            disabled={!name.trim()}
+            disabled={!name.trim() || pending}
             className="group inline-flex shrink-0 items-center justify-center gap-3 self-start rounded-full border border-ember bg-ember px-7 py-3.5 text-[0.95rem] font-medium text-ink shadow-[0_8px_40px_-8px_rgba(232,147,58,0.6)] transition-all duration-700 ease-glow enabled:hover:bg-ember-glow focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember-glow disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ember-glow/45 disabled:shadow-none sm:self-auto"
           >
-            Open the room
+            {pending ? 'Opening…' : 'Open the room'}
             <span aria-hidden className="transition-transform duration-500 ease-glow group-enabled:group-hover:translate-x-1">→</span>
           </button>
         </form>
-        {opened && (
+        {error && (
           <motion.p
-            role="status"
+            role="alert"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className="mt-6 font-display text-lg italic text-ember-glow/80"
           >
-            Thank you, {name.trim()}. Rooms open in the next chapter.
+            {error}
           </motion.p>
         )}
       </motion.section>
