@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 StageKind = Literal["gather", "decoy", "twist", "gift"]
 STAGE_ORDER: tuple[StageKind, ...] = ("gather", "decoy", "twist", "gift")
 Source = Literal["ai", "fallback"]
+SUBMISSION_MAX = 240  # characters a player may write in one stage
 
 
 def _clip(value: object, limit: int) -> str:
@@ -191,8 +192,57 @@ class Player(BaseModel):
     is_host: bool = False
 
 
+class DecoyEntry(BaseModel):
+    """One entry in the decoy vote. author_id is a player id, or "host" for the invented one."""
+
+    id: str = Field(default_factory=lambda: secrets.token_hex(4))
+    text: str
+    author_id: str
+
+
+class DecoyDraft(BaseModel):
+    """What the AI writes for the decoy stage."""
+
+    text: str = Field(description="The ONE invented entry, written like the real ones")
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _text(cls, v: object) -> str:
+        return _clip(v, SUBMISSION_MAX)
+
+
+class Chronicle(BaseModel):
+    """The host's retelling of the real entries, plus a word on the vote."""
+
+    lines: list[str] = Field(
+        min_length=3, max_length=8, description="4-6 sentences, one per item, in the host's voice"
+    )
+    commentary: list[str] = Field(
+        min_length=1, max_length=3, description="1-2 short lines reacting to the vote"
+    )
+
+    @field_validator("lines", mode="before")
+    @classmethod
+    def _lines(cls, v: object) -> list[str]:
+        items = v if isinstance(v, list) else []
+        return [t for t in (_clip(x, 320) for x in items) if t][:6]
+
+    @field_validator("commentary", mode="before")
+    @classmethod
+    def _commentary(cls, v: object) -> list[str]:
+        items = v if isinstance(v, list) else []
+        return [t for t in (_clip(x, 200) for x in items) if t][:2]
+
+
+class Award(BaseModel):
+    title: str
+    line: str
+    player_ids: list[str]
+
+
+
 class Room(BaseModel):
-    """Backend-owned state machine. Later phases add stage data as new fields."""
+    """Backend-owned state machine. Stage data lives in the fields below the phase."""
 
     code: str
     version: int = 0
@@ -202,6 +252,13 @@ class Room(BaseModel):
     phase: Phase = "lobby"
     stage_index: int = -1
     stage_started_at: float | None = None
+    # stage_index → player_id → text (gather) or chosen entry id (decoy)
+    submissions: dict[int, dict[str, str]] = Field(default_factory=dict)
+    decoy_entries: list[DecoyEntry] = Field(default_factory=list)
+    chronicle: Chronicle | None = None
+    awards: list[Award] = Field(default_factory=list)
+    # which AI-written pieces came from the model or the fallback, e.g. {"decoy": "ai"}
+    sources: dict[str, Source] = Field(default_factory=dict)
 
 
 # ——— Per-player views (never contain tokens) ———
@@ -237,6 +294,36 @@ class YouView(BaseModel):
     is_host: bool
 
 
+class EntryView(BaseModel):
+    """A decoy entry before the reveal: no author, only whether it is yours."""
+
+    id: str
+    text: str
+    yours: bool
+
+
+class RevealEntry(BaseModel):
+    id: str
+    text: str
+    author: str
+    is_fake: bool
+    voters: list[str]
+
+
+class AwardView(BaseModel):
+    title: str
+    line: str
+    names: list[str]
+
+
+class RevealView(BaseModel):
+    fake_id: str
+    entries: list[RevealEntry]
+    spotted_by: list[str]
+    awards: list[AwardView]
+    chronicle: Chronicle
+
+
 class RoomView(BaseModel):
     kind: Literal["player"] = "player"
     code: str
@@ -249,6 +336,12 @@ class RoomView(BaseModel):
     players: list[PlayerView]
     current_stage: StagePlan | None
     you: YouView
+    submitted: list[str] = Field(default_factory=list, description="ids who submitted this stage")
+    your_submission: str | None = None
+    advance_in: float | None = Field(None, description="host only: seconds until skipping is allowed")
+    entries: list[EntryView] | None = None
+    reveal: RevealView | None = None
+    sources: dict[str, Source] = Field(default_factory=dict)
 
 
 class PublicRoomView(BaseModel):
