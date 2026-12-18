@@ -46,12 +46,25 @@ export type ExperiencePackage = {
   source: Source
 }
 
+/** An API failure. `message` is safe to show: the backend's own words when it gave any. */
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   })
-  if (!res.ok) throw new Error(`The host couldn't be reached (${res.status}).`)
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null
+    const detail = typeof body?.detail === 'string' ? body.detail : null
+    throw new ApiError(res.status, detail ?? `The host couldn't be reached (${res.status}).`)
+  }
   return res.json() as Promise<T>
 }
 
@@ -62,6 +75,62 @@ export const createExperience = (context: Context) =>
   request<ExperiencePackage>('/api/experiences', { method: 'POST', body: JSON.stringify({ context }) })
 
 export const getExperience = (id: string) => request<ExperiencePackage>(`/api/experiences/${id}`)
+
+// ——— Rooms ———
+
+export type Phase = 'lobby' | 'input' | 'thinking' | 'reveal' | 'finale'
+export type Creds = { player_id: string; token: string }
+export type PlayerView = { id: string; name: string; role: string; is_host: boolean }
+
+export type RoomView = {
+  kind: 'player'
+  code: string
+  version: number
+  phase: Phase
+  stage_index: number
+  stage_started_at: number | null
+  source: Source
+  experience: {
+    title: string
+    tagline: string
+    premise: string
+    host_name: string
+    roles: Role[]
+    stages: { kind: StageKind; title: string }[]
+    finale_name: string
+  }
+  players: PlayerView[]
+  current_stage: StagePlan | null
+  you: { id: string; name: string; role: Role; role_index: number; is_host: boolean }
+}
+
+export type PublicRoomView = {
+  kind: 'public'
+  code: string
+  title: string
+  tagline: string
+  premise: string
+  host_name: string
+  joinable: boolean
+  player_count: number
+}
+
+export const createRoom = (package_id: string, host_name: string) =>
+  request<Creds & { code: string }>('/api/rooms', {
+    method: 'POST',
+    body: JSON.stringify({ package_id, host_name }),
+  })
+
+export const joinRoom = (code: string, name: string) =>
+  request<Creds>(`/api/rooms/${code}/join`, { method: 'POST', body: JSON.stringify({ name }) })
+
+export function getRoom(code: string, creds: Creds | null, signal?: AbortSignal) {
+  const qs = creds ? `?${new URLSearchParams(creds)}` : ''
+  return request<RoomView | PublicRoomView>(`/api/rooms/${code}${qs}`, { signal })
+}
+
+export const startRoom = (code: string, creds: Creds) =>
+  request<RoomView>(`/api/rooms/${code}/start`, { method: 'POST', body: JSON.stringify(creds) })
 
 /** "40 min" → 40, "1 hour" → 60 */
 export function parseMinutes(option: string): number | null {
