@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      '/api': 'http://localhost:8000',
+      // Tests point this at their own offline backend (see playwright.config.ts).
+      '/api': process.env.API_TARGET ?? 'http://localhost:8000',
     },
   },
 })
