@@ -22,7 +22,7 @@ def _build_model():
 
         return GeminiModel(
             client_args={"api_key": api_key},
-            model_id=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
+            model_id=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
         )
 
     if name == "bedrock":
