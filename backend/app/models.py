@@ -4,6 +4,8 @@ Text is trimmed and truncated (not rejected) so slightly long model output still
 Structure (role counts, stage order) is strict: that is what retry/fallback exist for.
 """
 
+import secrets
+import time
 from typing import Literal
 from uuid import uuid4
 
@@ -174,3 +176,87 @@ class ExperiencePackage(BaseModel):
     checks: list[Check]
     minutes_per_stage: int
     source: Source
+
+
+# ——— Rooms ———
+
+Phase = Literal["lobby", "input", "thinking", "reveal", "finale"]
+
+
+class Player(BaseModel):
+    id: str = Field(default_factory=lambda: uuid4().hex[:12])
+    token: str = Field(default_factory=lambda: secrets.token_urlsafe(24))
+    name: str
+    role_index: int
+    is_host: bool = False
+
+
+class Room(BaseModel):
+    """Backend-owned state machine. Later phases add stage data as new fields."""
+
+    code: str
+    version: int = 0
+    created_at: float = Field(default_factory=time.time)
+    package: ExperiencePackage
+    players: list[Player] = Field(default_factory=list)
+    phase: Phase = "lobby"
+    stage_index: int = -1
+    stage_started_at: float | None = None
+
+
+# ——— Per-player views (never contain tokens) ———
+
+
+class PlayerView(BaseModel):
+    id: str
+    name: str
+    role: str
+    is_host: bool
+
+
+class StageTitle(BaseModel):
+    kind: StageKind
+    title: str
+
+
+class ExperienceView(BaseModel):
+    title: str
+    tagline: str
+    premise: str
+    host_name: str
+    roles: list[Role]
+    stages: list[StageTitle]
+    finale_name: str
+
+
+class YouView(BaseModel):
+    id: str
+    name: str
+    role: Role
+    role_index: int
+    is_host: bool
+
+
+class RoomView(BaseModel):
+    kind: Literal["player"] = "player"
+    code: str
+    version: int
+    phase: Phase
+    stage_index: int
+    stage_started_at: float | None
+    source: Source
+    experience: ExperienceView
+    players: list[PlayerView]
+    current_stage: StagePlan | None
+    you: YouView
+
+
+class PublicRoomView(BaseModel):
+    kind: Literal["public"] = "public"
+    code: str
+    title: str
+    tagline: str
+    premise: str
+    host_name: str
+    joinable: bool
+    player_count: int
