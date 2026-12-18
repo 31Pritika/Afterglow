@@ -1,3 +1,12 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import HealthPage from './pages/HealthPage'
+
 export default function App() {
-  return <main className="p-8 font-display text-3xl">AFTERGLOW</main>
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<HealthPage />} />
+      </Routes>
+    </BrowserRouter>
+  )
 }
