@@ -7,11 +7,18 @@ from collections.abc import Callable
 
 from app import gameplay
 from app.models import (
+    GIFT_MAX,
     SUBMISSION_MAX,
     AwardView,
     EntryView,
     ExperiencePackage,
     ExperienceView,
+    FinaleView,
+    GiftEntry,
+    GiftView,
+    TwistAnswer,
+    TwistRevealView,
+    TwistView,
     Player,
     PlayerView,
     PublicRoomView,
@@ -34,7 +41,9 @@ NAME_MAX = 24
 SKIP_AFTER_SECONDS = 45  # the host may stop waiting for everyone after this long
 SPARK_GAP_SECONDS = 1.0  # one spark per second per player
 SPARK_SHOWN_SECONDS = 12  # how far back the view returns sparks
-PLAYABLE_STAGES = (gameplay.GATHER, gameplay.DECOY)  # Phase 6 adds twist and gift
+PLAYABLE_STAGES = (gameplay.GATHER, gameplay.DECOY, gameplay.TWIST, gameplay.GIFT)
+# The AI step that runs once a stage's input closes. The twist also has a step before its input.
+STEP_AFTER = {gameplay.GATHER: "decoy", gameplay.DECOY: "chronicle", gameplay.TWIST: "twist_resolve", gameplay.GIFT: "finale"}
 
 log = logging.getLogger("afterglow.rooms")
 
@@ -152,10 +161,10 @@ def _everyone_in(room: Room) -> bool:
     return all(p.id in done for p in room.players)
 
 
-def submit(code: str, player_id: str | None, token: str | None, value: str) -> tuple[Room, int | None]:
+def submit(code: str, player_id: str | None, token: str | None, value: str) -> tuple[Room, str | None]:
     """Record one player's answer. Returns the saved room and, if this submission completed the
-    stage, the stage index whose AI step the caller must now run (exactly one caller ever gets it)."""
-    step: list[int] = []
+    stage, the AI step the caller must now run (exactly one caller ever gets it)."""
+    step: list[str] = []
 
     def record(room: Room) -> None:
         step.clear()
@@ -167,12 +176,13 @@ def submit(code: str, player_id: str | None, token: str | None, value: str) -> t
         done = room.submissions.setdefault(room.stage_index, {})
         if player.id in done:
             raise RoomError(409, "You've already answered this one.")
-        if room.stage_index == gameplay.GATHER:
+        if room.stage_index != gameplay.DECOY:
+            limit = GIFT_MAX if room.stage_index == gameplay.GIFT else SUBMISSION_MAX
             text = " ".join(value.split())
             if not text:
                 raise RoomError(422, "Write a few words first.")
-            if len(text) > SUBMISSION_MAX:
-                raise RoomError(422, f"Keep it under {SUBMISSION_MAX} characters.")
+            if len(text) > limit:
+                raise RoomError(422, f"Keep it under {limit} characters.")
             done[player.id] = text
         else:
             entry = next((e for e in room.decoy_entries if e.id == value), None)
@@ -183,15 +193,15 @@ def submit(code: str, player_id: str | None, token: str | None, value: str) -> t
             done[player.id] = entry.id
         if _everyone_in(room):
             room.phase = "thinking"
-            step.append(room.stage_index)
+            step.append(STEP_AFTER[room.stage_index])
 
     room = mutate(code, record)  # the version guard: only the save that flips to "thinking" wins
     return room, (step[0] if step else None)
 
 
-def advance(code: str, player_id: str | None, token: str | None) -> tuple[Room, int]:
+def advance(code: str, player_id: str | None, token: str | None) -> tuple[Room, str]:
     """Host stops waiting: allowed once someone has answered and SKIP_AFTER_SECONDS have passed."""
-    step: list[int] = []
+    step: list[str] = []
 
     def skip(room: Room) -> None:
         step.clear()
@@ -205,26 +215,34 @@ def advance(code: str, player_id: str | None, token: str | None) -> tuple[Room, 
         if _seconds_until_skip(room) > 0:
             raise RoomError(409, "Give everyone a little longer.")
         room.phase = "thinking"
-        step.append(room.stage_index)
+        step.append(STEP_AFTER[room.stage_index])
 
     room = mutate(code, skip)
     return room, step[0]
 
 
-def continue_on(code: str, player_id: str | None, token: str | None) -> Room:
-    """Host leaves the reveal for the next stage."""
+def continue_on(code: str, player_id: str | None, token: str | None) -> tuple[Room, str | None]:
+    """Host leaves a reveal. After the decoy the twist must be written first (one caller gets that
+    step); after the twist the gift stage opens at once."""
+    step: list[str] = []
 
     def onward(room: Room) -> None:
+        step.clear()
         player = _require_player(room, player_id, token)
         if not player.is_host:
             raise RoomError(403, "Only the host can continue.")
-        if room.phase != "reveal":
+        if room.phase != "reveal" or room.stage_index >= gameplay.GIFT:
             raise RoomError(409, "We've already moved on.")
         room.stage_index += 1
-        room.phase = "input"
         room.stage_started_at = time.time()
+        if room.stage_index == gameplay.TWIST:
+            room.phase = "thinking"
+            step.append("twist_setup")
+        else:
+            room.phase = "input"
 
-    return mutate(code, onward)
+    room = mutate(code, onward)
+    return room, (step[0] if step else None)
 
 
 def spark(code: str, player_id: str | None, token: str | None) -> Spark:
@@ -242,54 +260,98 @@ def _seconds_until_skip(room: Room) -> float:
     return max(0.0, SKIP_AFTER_SECONDS - (time.time() - started))
 
 
-def run_step(code: str, stage_index: int) -> None:
-    """The AI step after a stage closes. Writes content, then sets the next phase.
+# Each step: the stage it belongs to, and whether its output already exists (then it never runs again).
+_STEP_GUARD: dict[str, tuple[int, Callable[[Room], bool]]] = {
+    "decoy": (gameplay.GATHER, lambda r: bool(r.decoy_entries)),
+    "chronicle": (gameplay.DECOY, lambda r: r.chronicle is not None),
+    "twist_setup": (gameplay.TWIST, lambda r: r.twist is not None),
+    "twist_resolve": (gameplay.TWIST, lambda r: r.twist is None or bool(r.twist_lines)),
+    "finale": (gameplay.GIFT, lambda r: r.finale is not None),
+}
+
+
+def _due(room: Room, step: str) -> bool:
+    stage, done = _STEP_GUARD[step]
+    return room.phase == "thinking" and room.stage_index == stage and not done(room)
+
+
+def _safely(step: str, write: Callable[[], tuple], fallback: Callable[[], object]) -> tuple:
+    try:
+        return write()
+    except Exception:  # never leave a room stuck in "thinking"
+        log.exception("%s step crashed; using fallback", step)
+        return fallback(), "fallback"
+
+
+def run_step(code: str, step: str) -> None:
+    """The AI step for a room in "thinking". Writes content, then sets the next phase.
 
     Only called by the one request that flipped the room to "thinking". Content always arrives
-    (AI or fallback), and the final save checks the room is still where we left it.
+    (AI or fallback), and the final save checks the step is still due, so a stray repeat is a no-op.
     """
     room = get_room(code)
-    if room.phase != "thinking" or room.stage_index != stage_index:
+    if not _due(room, step):
         return
 
-    if stage_index == gameplay.GATHER:
-        try:
-            text, source = gameplay.write_decoy(room)
-        except Exception:  # never leave a room stuck in "thinking"
-            log.exception("decoy step crashed; using fallback")
-            text, source = gameplay.fallback_decoy([t for _, _, t in gameplay.real_entries(room)]), "fallback"
+    if step == "decoy":
+        real = [t for _, _, t in gameplay.real_entries(room)]
+        text, source = _safely(step, lambda: gameplay.write_decoy(room), lambda: gameplay.fallback_decoy(real))
         entries = gameplay.build_entries(room, text)
 
-        def open_vote(r: Room) -> None:
-            if r.phase != "thinking" or r.stage_index != stage_index:
-                return
+        def apply(r: Room) -> None:
             r.decoy_entries = entries
             r.sources["decoy"] = source
             r.stage_index = gameplay.DECOY
             r.phase = "input"
             r.stage_started_at = time.time()
 
-        mutate(code, open_vote)
-        return
-
-    if stage_index == gameplay.DECOY:
+    elif step == "chronicle":
         results = gameplay.tally(room)
-        try:
-            chronicle, source = gameplay.write_chronicle(room, results)
-        except Exception:
-            log.exception("chronicle step crashed; using fallback")
-            chronicle, source = gameplay.fallback_chronicle(room, results), "fallback"
+        chronicle, source = _safely(
+            step, lambda: gameplay.write_chronicle(room, results), lambda: gameplay.fallback_chronicle(room, results)
+        )
         awards = gameplay.awards_for(results)
 
-        def open_reveal(r: Room) -> None:
-            if r.phase != "thinking" or r.stage_index != stage_index:
-                return
+        def apply(r: Room) -> None:
             r.chronicle = chronicle
             r.awards = awards
             r.sources["chronicle"] = source
             r.phase = "reveal"
 
-        mutate(code, open_reveal)
+    elif step == "twist_setup":
+        twist, source = _safely(step, lambda: gameplay.write_twist(room), lambda: gameplay.fallback_twist(room))
+
+        def apply(r: Room) -> None:
+            r.twist = twist
+            r.sources["twist"] = source
+            r.phase = "input"
+            r.stage_started_at = time.time()
+
+    elif step == "twist_resolve":
+        lines, source = _safely(
+            step, lambda: gameplay.write_resolution(room), lambda: gameplay.fallback_resolution(room).lines
+        )
+        pairs = gameplay.gift_pairs(room)
+
+        def apply(r: Room) -> None:
+            r.twist_lines = lines
+            r.gift_pairs = pairs
+            r.sources["resolution"] = source
+            r.phase = "reveal"
+
+    else:  # finale
+        finale, source = _safely(step, lambda: gameplay.write_finale(room), lambda: gameplay.fallback_finale(room))
+
+        def apply(r: Room) -> None:
+            r.finale = finale
+            r.sources["finale"] = source
+            r.phase = "finale"
+
+    def guarded(r: Room) -> None:
+        if _due(r, step):
+            apply(r)
+
+    mutate(code, guarded)
 
 
 def public_view(room: Room) -> PublicRoomView:
@@ -333,6 +395,55 @@ def _reveal_view(room: Room) -> RevealView | None:
             for a in room.awards
         ],
         chronicle=room.chronicle,
+    )
+
+
+def _twist_view(room: Room, you: Player) -> TwistView | None:
+    if room.twist is None or room.stage_index != gameplay.TWIST:
+        return None
+    t = room.twist
+    return TwistView(title=t.title, event=t.event, your_prompt=t.prompts.get(you.id) or room.package.experience.stages[gameplay.TWIST].prompt)
+
+
+def _twist_reveal_view(room: Room) -> TwistRevealView | None:
+    if room.stage_index != gameplay.TWIST or room.phase != "reveal" or not room.twist_lines:
+        return None
+    return TwistRevealView(
+        lines=room.twist_lines,
+        answers=[TwistAnswer(player_id=pid, name=n, role=r, text=t) for pid, n, r, t in gameplay.twist_answers(room)],
+    )
+
+
+def _gift_view(room: Room, you: Player) -> GiftView | None:
+    target = room.gift_pairs.get(you.id)
+    if room.stage_index != gameplay.GIFT or room.phase == "finale" or target is None:
+        return None
+    names = {p.id: p.name for p in room.players}
+    return GiftView(name=room.package.experience.gift_name, target_id=target, target_name=names.get(target, "someone"))
+
+
+def _finale_view(room: Room) -> FinaleView | None:
+    if room.phase != "finale" or room.finale is None:
+        return None
+    f = room.finale
+    names = {p.id: p.name for p in room.players}
+    written = room.submissions.get(gameplay.GIFT, {})
+    gifts = [
+        GiftEntry(from_id=g, from_name=names[g], to_id=r, to_name=names.get(r, "someone"), text=written[g])
+        for g, r in room.gift_pairs.items()
+        if g in written and g in names
+    ]
+    order = {p.id: i for i, p in enumerate(room.players)}
+    gifts.sort(key=lambda e: order.get(e.from_id, 0))
+    return FinaleView(
+        finale_name=room.package.experience.finale_name,
+        headline=f.headline,
+        story=f.story,
+        highlights=f.highlights,
+        closing=f.closing,
+        gifts=gifts,
+        players=[p.name for p in room.players],
+        created_at=room.created_at,
     )
 
 
@@ -380,6 +491,11 @@ def player_view(room: Room, you: Player) -> RoomView:
         reveal=_reveal_view(room) if revealed else None,
         sources=room.sources,
         sparks=store.get_sparks(room.code, time.time() - SPARK_SHOWN_SECONDS),
+        gift_name=x.gift_name,
+        twist=_twist_view(room, you),
+        twist_reveal=_twist_reveal_view(room),
+        gift=_gift_view(room, you),
+        finale=_finale_view(room),
     )
 
 

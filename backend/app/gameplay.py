@@ -9,10 +9,21 @@ import re
 from dataclasses import dataclass, field
 
 from app.engine import _ask_with_retry
-from app.models import Award, Chronicle, DecoyDraft, DecoyEntry, Room, Source
+from app.models import (
+    Award,
+    Chronicle,
+    DecoyDraft,
+    DecoyEntry,
+    Finale,
+    Room,
+    Source,
+    Twist,
+    TwistDraft,
+    TwistResolution,
+)
 
 HOST_ID = "host"
-GATHER, DECOY = 0, 1
+GATHER, DECOY, TWIST, GIFT = 0, 1, 2, 3
 
 
 def short_host(room: Room) -> str:
@@ -260,3 +271,284 @@ def write_chronicle(room: Room, results: Results) -> tuple[Chronicle, Source]:
     if chronicle is None:
         return fallback_chronicle(room, results), "fallback"
     return chronicle, "ai"
+
+
+
+# ---------- shared helpers for the later stages ----------
+
+_STOP = set(
+    "about after again always around because before being could every first found from going great "
+    "having little never other really since still their there these thing those three through today "
+    "together tonight under until using where which while would years".split()
+)
+
+
+def _detail(text: str, words: int = 9) -> str:
+    """The first few words of an entry, for quoting inside a sentence."""
+    parts = text.split()
+    clipped = " ".join(parts[:words]).rstrip(" ,.;:!?")
+    return clipped + ("…" if len(parts) > words else "")
+
+
+def _distinct_words(text: str) -> set[str]:
+    return {w for w in _norm(text).split() if len(w) >= 5 and w not in _STOP}
+
+
+def _role_name(room: Room, player_id: str) -> str:
+    roles = room.package.experience.roles
+    p = next((p for p in room.players if p.id == player_id), None)
+    return roles[p.role_index].name if p else "a guest"
+
+
+def twist_answers(room: Room) -> list[tuple[str, str, str, str]]:
+    """(player_id, name, role, text) for every twist answer, in join order."""
+    texts = room.submissions.get(TWIST, {})
+    return [(p.id, p.name, _role_name(room, p.id), texts[p.id]) for p in room.players if p.id in texts]
+
+
+def _article(noun: str) -> str:
+    return "an" if noun[:1].lower() in "aeiou" else "a"
+
+
+# ---------- twist ----------
+
+TWIST_SYSTEM = """You are {host}, hosting {group} celebrating {occasion}. Speak in that character's voice:
+warm, a little theatrical, kind, never mean. No emoji.
+The game now takes a turn. Write a surprise built ONLY from the real answers below:
+- twist_title: 2 to 6 words.
+- twist_event: 2 to 4 sentences, addressed to the players, that connects at least two of the real answers
+  in an unexpected way. Use the players' names and their actual specific details. Do not invent new
+  events about them, and nothing sad, embarrassing or mean.
+- prompts: exactly one per player, using the player_id exactly as given. Each prompt is ONE question
+  (under 25 words) that player answers in a line, seen through their own role. Every prompt differs."""
+
+_TWIST_LENSES = [
+    "what was that missing page really about? Answer in one line.",
+    "what did the rest of us miss about this year? One line.",
+    "what single word belongs on that page, and why?",
+    "what should we carry from this year into the next?",
+    "what is the secret this year was keeping?",
+    "who deserves a thank-you you never gave? One line.",
+    "what will we laugh about from this year, ten years on?",
+    "what one small thing made this year better than it looked?",
+]
+
+
+def _check_twist(room: Room):
+    entries = real_entries(room)
+    ids = {p.id for p in room.players}
+
+    def check(d: TwistDraft) -> str | None:
+        missing = ids - {tp.player_id for tp in d.prompts if tp.prompt}
+        if missing:
+            return f"give exactly one prompt for each player id ({', '.join(sorted(ids))})"
+        event = d.twist_event.casefold()
+        words = _distinct_words(d.twist_event)
+        referenced = [n for _, n, t in entries if n.casefold() in event or words & _distinct_words(t)]
+        need = min(2, len(entries))
+        if len(referenced) < need:
+            return "the twist_event must use at least two players' names or real details"
+        return None
+
+    return check
+
+
+def fallback_twist(room: Room) -> Twist:
+    x = room.package.experience
+    host = short_host(room)
+    entries = real_entries(room)
+    if len(entries) >= 2:
+        (_, a, ta), (_, b, tb) = entries[0], entries[1]
+        middle = f"Somewhere between {a}’s “{_detail(ta)}” and {b}’s “{_detail(tb)}”, the year left one page blank."
+    elif entries:
+        _, a, ta = entries[0]
+        middle = f"Right after {a}’s “{_detail(ta)}”, the year left one page blank."
+    else:
+        middle = "Somewhere in the middle of it all, the year left one page blank."
+    event = f"{host} has been reading your year again, and noticed something. {middle} Tonight, each of you fills it in from where you stand."
+    prompts = {
+        p.id: f"As {x.roles[p.role_index].name}: {_TWIST_LENSES[i % len(_TWIST_LENSES)]}"
+        for i, p in enumerate(room.players)
+    }
+    return Twist(title="The Missing Page", event=event, prompts=prompts)
+
+
+def write_twist(room: Room) -> tuple[Twist, Source]:
+    x = room.package.experience
+    roles = x.roles
+    listing = "\n".join(f"- {name}: {text}" for _, name, text in real_entries(room))
+    players = "\n".join(
+        f"- player_id {p.id}: {p.name}, role {roles[p.role_index].name} ({roles[p.role_index].description})"
+        for p in room.players
+    )
+    prompt = (
+        f"The stage: {x.stages[TWIST].title}. {x.stages[TWIST].intro}\n\n"
+        f"The real answers:\n{listing}\n\nThe players:\n{players}\n\nWrite the twist."
+    )
+    system = TWIST_SYSTEM.format(host=x.host_name, group=room.package.context.group, occasion=room.package.context.occasion)
+    draft = _ask_with_retry(prompt, TwistDraft, system, check=_check_twist(room))
+    if draft is None:
+        return fallback_twist(room), "fallback"
+    ids = {p.id for p in room.players}
+    prompts: dict[str, str] = {}
+    for tp in draft.prompts:
+        if tp.player_id in ids and tp.player_id not in prompts:
+            prompts[tp.player_id] = tp.prompt
+    return Twist(title=draft.twist_title, event=draft.twist_event, prompts=prompts), "ai"
+
+
+# ---------- twist resolution ----------
+
+RESOLUTION_SYSTEM = """You are {host}, hosting {group} celebrating {occasion}. Speak in that character's voice:
+warm, a little theatrical, kind, never mean. No emoji.
+Resolve the twist using what each player answered:
+- lines: 4 to 6 sentences, one per item, that close the twist as one short story.
+- Use EVERY answering player's name and what they actually wrote. Do not invent new events about them."""
+
+
+def _check_resolution(names: list[str]):
+    def check(r: TwistResolution) -> str | None:
+        story = " ".join(r.lines).casefold()
+        missing = [n for n in names if n.casefold() not in story]
+        if missing:
+            return f"use every answering player's name, missing: {', '.join(missing)}"
+        return None
+
+    return check
+
+
+def fallback_resolution(room: Room) -> TwistResolution:
+    twist = room.twist
+    lines = [f"{twist.title if twist else 'The twist'}: here is what you found."]
+    for _, name, role, text in twist_answers(room):
+        lines.append(f"{name}, our {role.removeprefix('The ').removeprefix('the ')}, saw it plainly: “{_ended(text)}”")
+    lines.append("So the page is no longer blank. It is all of you, in your own hands.")
+    return TwistResolution(lines=lines)
+
+
+def write_resolution(room: Room) -> tuple[list[str], Source]:
+    x = room.package.experience
+    twist = room.twist
+    answers = twist_answers(room)
+    prompt = (
+        f"The twist: {twist.title if twist else ''}. {twist.event if twist else ''}\n\n"
+        "What each player answered:\n"
+        + "\n".join(
+            f"- {name} ({role}), asked “{twist.prompts.get(pid, '') if twist else ''}”: {text}"
+            for pid, name, role, text in answers
+        )
+    )
+    system = RESOLUTION_SYSTEM.format(host=x.host_name, group=room.package.context.group, occasion=room.package.context.occasion)
+    out = _ask_with_retry(prompt, TwistResolution, system, check=_check_resolution([a[1] for a in answers]))
+    if out is None:
+        return fallback_resolution(room).lines, "fallback"
+    return out.lines, "ai"
+
+
+# ---------- gift pairs (deterministic) ----------
+
+
+def derangement(ids: list[str], seed: str) -> dict[str, str]:
+    """Shuffle once (seeded), then each gives to the next: one cycle, so nobody draws themselves."""
+    order = list(ids)
+    random.Random(seed).shuffle(order)
+    n = len(order)
+    if n < 2:
+        return {}
+    return {order[i]: order[(i + 1) % n] for i in range(n)}
+
+
+def gift_pairs(room: Room) -> dict[str, str]:
+    return derangement([p.id for p in room.players], room.code)
+
+
+# ---------- finale ----------
+
+FINALE_SYSTEM = """You are {host}, closing the night for {group} celebrating {occasion}. Speak in that
+character's voice: warm, a little theatrical, kind. No emoji. This becomes a keepsake they will share.
+- headline: 3 to 9 words.
+- story: 3 or 4 sentences, one per item, using real details from the moments they shared, the vote and
+  the twist answers. Use the players' names. Never invent new events about them.
+- highlights: exactly 3 short lines (under 16 words), each echoing one real contribution.
+- closing: one line to end the night."""
+
+
+def _check_finale(names: list[str]):
+    def check(f: Finale) -> str | None:
+        story = " ".join(f.story).casefold()
+        used = [n for n in names if n.casefold() in story]
+        if len(used) < min(2, len(names)):
+            return f"use the players' real names ({', '.join(names)}) in the story"
+        return None
+
+    return check
+
+
+_COUNT = ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight")
+
+
+def fallback_finale(room: Room) -> Finale:
+    x = room.package.experience
+    host = short_host(room)
+    entries = real_entries(room)
+    answers = twist_answers(room)
+    count = _COUNT[len(entries)] if len(entries) < len(_COUNT) else str(len(entries))
+    story: list[str] = []
+    if len(entries) >= 2:
+        (_, a, ta), (_, b, tb) = entries[0], entries[1]
+        story.append(f"It began with {count.lower()} true moments, among them {a}’s “{_detail(ta)}” and {b}’s “{_detail(tb)}”.")
+    elif entries:
+        _, a, ta = entries[0]
+        story.append(f"It began with {a}’s “{_detail(ta)}”.")
+    else:
+        story.append("It began with a room full of lanterns.")
+    if room.decoy_entries:
+        spotted = _names(room, tally(room).spotted_by)
+        story.append(
+            f"{join_names(spotted)} saw through {host}’s invented moment."
+            if spotted
+            else f"{host}’s invented moment fooled every one of you."
+        )
+    if answers:
+        _, name, _, text = answers[0]
+        story.append(f"When the year turned, {name} saw it plainly: “{_detail(text, 12)}”.")
+    story.append(f"And before the night was out, each of you sent {_article(x.gift_name)} {x.gift_name} into someone else’s next year.")
+
+    highlights: list[str] = []
+    if room.decoy_entries and (spotted_ids := tally(room).spotted_by):
+        highlights.append(f"Sharp eye: {join_names(_names(room, spotted_ids))}")
+    for _, name, role, text in answers:
+        highlights.append(f"{name}, {role}: “{_detail(text, 10)}”")
+    for _, name, text in entries:
+        highlights.append(f"{name}: “{_detail(text, 10)}”")
+    while len(highlights) < 3:
+        highlights.append("Every lantern lit, and every one of them true.")
+    return Finale(
+        headline=f"{count} lights, one year" if entries else x.title,
+        story=story[:4],
+        highlights=highlights[:3],
+        closing="Keep this somewhere safe. Open it next year and see how much came true.",
+    )
+
+
+def write_finale(room: Room) -> tuple[Finale, Source]:
+    """Gift texts are never sent to the model: they appear in the keepsake exactly as written."""
+    x = room.package.experience
+    entries = real_entries(room)
+    lines = ["The moments they shared:", *(f"- {n}: {t}" for _, n, t in entries)]
+    if room.decoy_entries:
+        results = tally(room)
+        lines += [
+            "",
+            f"The vote: {join_names(_names(room, results.spotted_by)) or 'nobody'} spotted the invented moment.",
+        ]
+        if results.most_suspected:
+            lines.append(f"{join_names(_names(room, results.most_suspected))}'s real moment was mistaken for the fake.")
+    if room.twist:
+        lines += ["", f"The twist: {room.twist.title}. {room.twist.event}", "Their answers:"]
+        lines += [f"- {n} ({r}): {t}" for _, n, r, t in twist_answers(room)]
+    system = FINALE_SYSTEM.format(host=x.host_name, group=room.package.context.group, occasion=room.package.context.occasion)
+    finale = _ask_with_retry("\n".join(lines), Finale, system, check=_check_finale([n for _, n, _ in entries]))
+    if finale is None:
+        return fallback_finale(room), "fallback"
+    return finale, "ai"

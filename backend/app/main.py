@@ -148,8 +148,10 @@ def advance(code: str, body: Credentials, background: BackgroundTasks) -> RoomVi
 
 
 @app.post("/api/rooms/{code}/continue")
-def continue_room(code: str, body: Credentials) -> RoomView:
-    room = rooms.continue_on(code, body.player_id, body.token)
+def continue_room(code: str, body: Credentials, background: BackgroundTasks) -> RoomView:
+    room, step = rooms.continue_on(code, body.player_id, body.token)
+    if step is not None:  # leaving the decoy reveal: write the twist after replying
+        background.add_task(rooms.run_step, room.code, step)
     return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
 
 

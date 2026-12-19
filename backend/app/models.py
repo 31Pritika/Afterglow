@@ -4,6 +4,7 @@ Text is trimmed and truncated (not rejected) so slightly long model output still
 Structure (role counts, stage order) is strict: that is what retry/fallback exist for.
 """
 
+import re
 import secrets
 import time
 from typing import Literal
@@ -15,6 +16,7 @@ StageKind = Literal["gather", "decoy", "twist", "gift"]
 STAGE_ORDER: tuple[StageKind, ...] = ("gather", "decoy", "twist", "gift")
 Source = Literal["ai", "fallback"]
 SUBMISSION_MAX = 240  # characters a player may write in one stage
+GIFT_MAX = 200  # characters for the gift
 
 
 def _clip(value: object, limit: int) -> str:
@@ -128,11 +130,22 @@ class ExperienceDraft(BaseModel):
         min_length=1, max_length=8, description="Exactly 4: gather, decoy, twist, gift, in that order"
     )
     finale_name: str = Field(description="Name of the keepsake card, e.g. The 2027 Time Capsule")
+    gift_name: str = Field(
+        "message for next year",
+        description="What each player writes for another in the gift stage, 1-4 words, e.g. 2027 prophecy",
+    )
 
     @field_validator("title", "finale_name", mode="before")
     @classmethod
     def _title(cls, v: object) -> str:
         return _clip(v, 60)
+
+    @field_validator("gift_name", mode="before")
+    @classmethod
+    def _gift(cls, v: object) -> str:
+        text = _clip(v, 40).strip(" .")
+        text = re.sub(r"^(an?|the)\s+", "", text, flags=re.IGNORECASE)
+        return text or "message for next year"
 
     @field_validator("tagline", "host_name", mode="before")
     @classmethod
@@ -234,6 +247,81 @@ class Chronicle(BaseModel):
         return [t for t in (_clip(x, 200) for x in items) if t][:2]
 
 
+def _lines(v: object, limit: int, keep: int) -> list[str]:
+    items = v if isinstance(v, list) else []
+    return [t for t in (_clip(x, limit) for x in items) if t][:keep]
+
+
+class TwistPrompt(BaseModel):
+    player_id: str = Field(description="The player's id, exactly as given")
+    prompt: str = Field(description="One question for this player, through their role's eyes")
+
+    @field_validator("prompt", mode="before")
+    @classmethod
+    def _prompt(cls, v: object) -> str:
+        return _clip(v, 200)
+
+
+class TwistDraft(BaseModel):
+    """What the AI writes to open the twist stage."""
+
+    twist_title: str = Field(description="A short title for the twist, 2-6 words")
+    twist_event: str = Field(description="2-4 sentences in the host's voice, built from the real answers")
+    prompts: list[TwistPrompt] = Field(min_length=1, max_length=8, description="Exactly one per player")
+
+    @field_validator("twist_title", mode="before")
+    @classmethod
+    def _title(cls, v: object) -> str:
+        return _clip(v, 60)
+
+    @field_validator("twist_event", mode="before")
+    @classmethod
+    def _event(cls, v: object) -> str:
+        return _clip(v, 520)
+
+
+class Twist(BaseModel):
+    title: str
+    event: str
+    prompts: dict[str, str]  # player id → their own prompt
+
+
+class TwistResolution(BaseModel):
+    lines: list[str] = Field(min_length=3, max_length=10, description="4-6 sentences, one per item")
+
+    @field_validator("lines", mode="before")
+    @classmethod
+    def _l(cls, v: object) -> list[str]:
+        return _lines(v, 320, 10)
+
+
+class Finale(BaseModel):
+    headline: str = Field(description="A headline for the keepsake, 3-9 words")
+    story: list[str] = Field(min_length=2, max_length=5, description="3-4 sentences, one per item")
+    highlights: list[str] = Field(min_length=3, max_length=3, description="Exactly 3 short lines")
+    closing: str = Field(description="One closing line in the host's voice")
+
+    @field_validator("headline", mode="before")
+    @classmethod
+    def _headline(cls, v: object) -> str:
+        return _clip(v, 90)
+
+    @field_validator("story", mode="before")
+    @classmethod
+    def _story(cls, v: object) -> list[str]:
+        return _lines(v, 300, 4)
+
+    @field_validator("highlights", mode="before")
+    @classmethod
+    def _highlights(cls, v: object) -> list[str]:
+        return _lines(v, 140, 3)
+
+    @field_validator("closing", mode="before")
+    @classmethod
+    def _closing(cls, v: object) -> str:
+        return _clip(v, 200)
+
+
 class Award(BaseModel):
     title: str
     line: str
@@ -264,6 +352,10 @@ class Room(BaseModel):
     decoy_entries: list[DecoyEntry] = Field(default_factory=list)
     chronicle: Chronicle | None = None
     awards: list[Award] = Field(default_factory=list)
+    twist: Twist | None = None
+    twist_lines: list[str] = Field(default_factory=list)
+    gift_pairs: dict[str, str] = Field(default_factory=dict)  # giver id → receiver id
+    finale: Finale | None = None
     # which AI-written pieces came from the model or the fallback, e.g. {"decoy": "ai"}
     sources: dict[str, Source] = Field(default_factory=dict)
 
@@ -331,6 +423,51 @@ class RevealView(BaseModel):
     chronicle: Chronicle
 
 
+class TwistView(BaseModel):
+    title: str
+    event: str
+    your_prompt: str
+
+
+class TwistAnswer(BaseModel):
+    player_id: str
+    name: str
+    role: str
+    text: str
+
+
+class TwistRevealView(BaseModel):
+    lines: list[str]
+    answers: list[TwistAnswer]
+
+
+class GiftView(BaseModel):
+    """Your own assignment only."""
+
+    name: str
+    target_id: str
+    target_name: str
+
+
+class GiftEntry(BaseModel):
+    from_id: str
+    from_name: str
+    to_id: str
+    to_name: str
+    text: str  # exactly as the giver wrote it
+
+
+class FinaleView(BaseModel):
+    finale_name: str
+    headline: str
+    story: list[str]
+    highlights: list[str]
+    closing: str
+    gifts: list[GiftEntry]
+    players: list[str]
+    created_at: float
+
+
 class RoomView(BaseModel):
     kind: Literal["player"] = "player"
     code: str
@@ -350,6 +487,11 @@ class RoomView(BaseModel):
     reveal: RevealView | None = None
     sources: dict[str, Source] = Field(default_factory=dict)
     sparks: list[Spark] = Field(default_factory=list, description="recent sky taps, oldest first")
+    gift_name: str = "message for next year"
+    twist: TwistView | None = None
+    twist_reveal: TwistRevealView | None = None
+    gift: GiftView | None = None
+    finale: FinaleView | None = None
 
 
 class PublicRoomView(BaseModel):

@@ -177,6 +177,7 @@ Exactly 4 stages, in this exact order, with these kinds:
 4. kind "gift": each player writes something for ONE assigned other player (e.g. a prophecy, a wish,
    a toast for next year).
 Then a finale: a shareable keepsake card. Give it a name in finale_name (e.g. "The 2027 Time Capsule").
+Name what each player writes in the gift stage in gift_name, 1-4 words (e.g. "2027 prophecy").
 
 Rules:
 - Theme EVERYTHING around the occasion and the group: the title, tagline, premise, host persona,
@@ -252,6 +253,7 @@ FALLBACK_EXPERIENCE = Experience(
         ),
     ],
     finale_name="The 2027 Time Capsule",
+    gift_name="2027 prophecy",
 )
 
 
