@@ -3,7 +3,15 @@ import type { RoomView } from '../../lib/api'
 import { EASE } from './ui'
 
 /** Everyone's name; each one lights up the moment they answer. Never shows what they wrote. */
-export default function WaitingCircle({ room }: { room: RoomView }) {
+export default function WaitingCircle({
+  room,
+  busyLabel = 'writing…',
+  doneLabel = 'answered',
+}: {
+  room: RoomView
+  busyLabel?: string
+  doneLabel?: string
+}) {
   const reduce = useReducedMotion()
   const done = new Set(room.submitted)
   const left = room.players.length - done.size
@@ -38,7 +46,7 @@ export default function WaitingCircle({ room }: { room: RoomView }) {
                 {p.name}
               </motion.span>
               {p.id === room.you.id && <span className="text-[0.7rem] tracking-[0.2em] text-parchment/40">YOU</span>}
-              <span className="ml-auto text-[0.78rem] italic text-parchment/40">{lit ? 'answered' : 'writing…'}</span>
+              <span className="ml-auto text-[0.78rem] italic text-parchment/40">{lit ? doneLabel : busyLabel}</span>
             </li>
           )
         })}

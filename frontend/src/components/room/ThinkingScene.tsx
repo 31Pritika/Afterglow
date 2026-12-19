@@ -5,6 +5,23 @@ import { hostShortName } from './ui'
 /** Between stages, while the host writes: the /create writing feel, with stage-specific lines. */
 export default function ThinkingScene({ room }: { room: RoomView }) {
   const host = hostShortName(room.experience.host_name)
+  if (room.sorting) {
+    const SORTING: Record<string, string[]> = {
+      questions: ['Reading every answer…', 'Finding where each of you is torn…', 'Writing one question, just for you…'],
+      personal: [
+        'Weighing every answer…',
+        'Each lantern is choosing its colour…',
+        'Writing something for you to say out loud…',
+        'Checking who guessed right…',
+      ],
+      glow: ['Gathering every promise…', 'Drawing the threads between you…', 'Finding out who you are, together…', `Writing ${room.experience.finale_name}…`],
+    }
+    return (
+      <div className="pt-4">
+        <WritingScene lines={SORTING[room.sorting.step] ?? SORTING.personal} eyebrow={`${host.toUpperCase()} IS WRITING`} testId="thinking" />
+      </div>
+    )
+  }
   const LINES: Record<number, string[]> = {
     0: [
       'Reading every lantern you handed over…',

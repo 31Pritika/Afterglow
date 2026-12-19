@@ -10,7 +10,7 @@ import time
 from typing import Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
 
 StageKind = Literal["gather", "decoy", "twist", "gift"]
 STAGE_ORDER: tuple[StageKind, ...] = ("gather", "decoy", "twist", "gift")
@@ -227,6 +227,12 @@ class LanternType(BaseModel):
     @classmethod
     def _colour(cls, v: object) -> str:
         return str(v or "").strip().lower()
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def hex(self) -> str:
+        """The colour as the frontend draws it; amber until a repair gives it a real one."""
+        return TYPE_PALETTE.get(self.colour, TYPE_PALETTE["amber"])
 
 
 class SortOption(BaseModel):

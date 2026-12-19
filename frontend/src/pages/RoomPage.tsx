@@ -17,7 +17,22 @@ import GiftStage from '../components/room/GiftStage'
 import FinaleScreen from '../components/room/FinaleScreen'
 import { useRoom } from '../hooks/useRoom'
 import LanternSky from '../sky/LanternSky'
-import { advanceRoom, continueRoom, startRoom, submitAnswer, type Creds } from '../lib/api'
+import GlowStage from '../components/sorting/GlowStage'
+import PersonalStage from '../components/sorting/PersonalStage'
+import QuestionsStage from '../components/sorting/QuestionsStage'
+import SortingFinale from '../components/sorting/SortingFinale'
+import SortingReveal from '../components/sorting/SortingReveal'
+import {
+  advanceRoom,
+  answerPersonal,
+  answerQuestion,
+  continueRoom,
+  makePromise,
+  sendPredictions,
+  startRoom,
+  submitAnswer,
+  type Creds,
+} from '../lib/api'
 import { loadCreds, markRoleSeen, roleSeen, saveCreds } from '../lib/identity'
 
 export default function RoomPage() {
@@ -47,6 +62,10 @@ export default function RoomPage() {
   const advance = act((c) => advanceRoom(code, c))
   const proceed = act((c) => continueRoom(code, c))
   const submit = (value: string) => act((c) => submitAnswer(code, c, value))()
+  const answer = (q: number, o: number) => act((c) => answerQuestion(code, c, q, o))()
+  const personal = (o: number) => act((c) => answerPersonal(code, c, o))()
+  const predict = (g: Record<string, number>) => act((c) => sendPredictions(code, c, g))()
+  const promise = (p: number, to: string) => act((c) => makePromise(code, c, p, to))()
 
   let screen: React.ReactNode = null
   if (missing) {
@@ -65,6 +84,18 @@ export default function RoomPage() {
     if (view.you.is_host) screen = <HostLobby key="host" room={view} onBegin={begin} />
     else if (!revealDone && view.you.role) screen = <RoleReveal key="reveal" role={view.you.role} onDone={finishReveal} />
     else screen = <GuestLobby key="guest" room={view} />
+  } else if (view?.sorting) {
+    const s = view.sorting
+    if (view.phase === 'finale' && s.finale) screen = <SortingFinale key="finale" room={view} />
+    else if (view.phase === 'reveal' && s.reveal)
+      screen = <SortingReveal key={`sorting-${s.reveal.index}`} room={view} onNext={proceed} />
+    else if (view.phase === 'input' && s.step === 'questions')
+      screen = <QuestionsStage key="questions" room={view} onAnswer={answer} onAdvance={advance} />
+    else if (view.phase === 'input' && s.step === 'personal')
+      screen = <PersonalStage key="personal" room={view} onPersonal={personal} onPredict={predict} onAdvance={advance} />
+    else if (view.phase === 'input' && s.step === 'glow')
+      screen = <GlowStage key="glow" room={view} onPromise={promise} onAdvance={advance} />
+    else screen = <ThinkingScene key={`thinking-${s.step}`} room={view} />
   } else if (view) {
     const kind = view.current_stage?.kind
     const at = view.stage_index

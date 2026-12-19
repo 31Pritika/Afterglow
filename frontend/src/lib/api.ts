@@ -39,7 +39,7 @@ export type Check = { label: string; ok: boolean }
 
 export type Format = 'sorting' | 'story'
 export type QuestionKind = 'pick' | 'this_or_that' | 'scale'
-export type LanternType = { name: string; essence: string; colour: string }
+export type LanternType = { name: string; essence: string; colour: string; hex: string }
 export type SortingExperience = {
   title: string
   tagline: string
