@@ -77,6 +77,7 @@ export default function RoomPage() {
   return (
     <>
       <Atmosphere embers={8} />
+      <LanternSky view={missing ? null : view} creds={creds} />
       <main className="relative z-10 mx-auto min-h-[100svh] w-full max-w-[42rem] px-6 sm:px-8">
         <nav className="flex items-center justify-between pt-6 sm:pt-8">
           <Link to="/" className="flex items-center gap-3" aria-label="AFTERGLOW home">
@@ -87,7 +88,10 @@ export default function RoomPage() {
             <span className="text-[0.72rem] tracking-[0.32em] text-parchment/40">{code}</span>
           )}
         </nav>
-        <AnimatePresence mode="wait">{screen}</AnimatePresence>
+        {/* Each new screen begins at the top: the reveal's first beat is there, not where you voted. */}
+        <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo({ top: 0 })}>
+          {screen}
+        </AnimatePresence>
       </main>
       <ReconnectingHint show={reconnecting} />
     </>
