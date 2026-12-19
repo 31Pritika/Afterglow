@@ -10,8 +10,11 @@ import JoinScreen from '../components/room/JoinScreen'
 import ReconnectingHint from '../components/room/ReconnectingHint'
 import Reveal from '../components/room/Reveal'
 import RoleReveal from '../components/room/RoleReveal'
-import StageOpening from '../components/room/StageOpening'
 import ThinkingScene from '../components/room/ThinkingScene'
+import TwistReveal from '../components/room/TwistReveal'
+import TwistStage from '../components/room/TwistStage'
+import GiftStage from '../components/room/GiftStage'
+import FinaleScreen from '../components/room/FinaleScreen'
 import { useRoom } from '../hooks/useRoom'
 import LanternSky from '../sky/LanternSky'
 import { advanceRoom, continueRoom, startRoom, submitAnswer, type Creds } from '../lib/api'
@@ -65,13 +68,20 @@ export default function RoomPage() {
   } else if (view) {
     const kind = view.current_stage?.kind
     const at = view.stage_index
-    if (view.phase === 'thinking') screen = <ThinkingScene key={`thinking-${at}`} room={view} />
+    if (view.phase === 'finale' && view.finale) screen = <FinaleScreen key="finale" room={view} />
     else if (view.phase === 'reveal' && view.reveal) screen = <Reveal key={`reveal-${at}`} room={view} onContinue={proceed} />
+    else if (view.phase === 'reveal' && view.twist_reveal)
+      screen = <TwistReveal key={`reveal-${at}`} room={view} onContinue={proceed} />
     else if (view.phase === 'input' && kind === 'gather')
       screen = <GatherStage key={`gather-${at}`} room={view} onSubmit={submit} onAdvance={advance} />
     else if (view.phase === 'input' && kind === 'decoy' && view.entries)
       screen = <DecoyVote key={`decoy-${at}`} room={view} onSubmit={submit} onAdvance={advance} />
-    else screen = <StageOpening key={`stage-${at}`} room={view} />
+    else if (view.phase === 'input' && kind === 'twist' && view.twist)
+      screen = <TwistStage key={`twist-${at}`} room={view} onSubmit={submit} onAdvance={advance} />
+    else if (view.phase === 'input' && kind === 'gift' && view.gift)
+      screen = <GiftStage key={`gift-${at}`} room={view} onSubmit={submit} onAdvance={advance} />
+    // thinking, or a moment between states: the host is writing
+    else screen = <ThinkingScene key={`thinking-${at}-${view.twist ? 1 : 0}`} room={view} />
   }
 
   return (
