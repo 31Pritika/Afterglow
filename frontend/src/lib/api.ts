@@ -122,7 +122,11 @@ export type RoomView = {
   reveal: RevealView | null
   /** Which AI-written pieces came from the fallback, e.g. { decoy: 'fallback' }. */
   sources: Partial<Record<'decoy' | 'chronicle', Source>>
+  /** Recent taps on the sky (last ~12s), oldest first. */
+  sparks: Spark[]
 }
+
+export type Spark = { id: string; player_id: string; at: number }
 
 export type PublicRoomView = {
   kind: 'public'
@@ -160,6 +164,10 @@ export const advanceRoom = (code: string, creds: Creds) =>
 
 export const continueRoom = (code: string, creds: Creds) =>
   request<RoomView>(`/api/rooms/${code}/continue`, { method: 'POST', body: JSON.stringify(creds) })
+
+/** A tap on the sky. 429 when the same player sparked under a second ago. */
+export const sendSpark = (code: string, creds: Creds) =>
+  request<Spark>(`/api/rooms/${code}/spark`, { method: 'POST', body: JSON.stringify(creds) })
 
 /** "40 min" → 40, "1 hour" → 60 */
 export function parseMinutes(option: string): number | null {

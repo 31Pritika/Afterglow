@@ -13,6 +13,7 @@ import RoleReveal from '../components/room/RoleReveal'
 import StageOpening from '../components/room/StageOpening'
 import ThinkingScene from '../components/room/ThinkingScene'
 import { useRoom } from '../hooks/useRoom'
+import LanternSky from '../sky/LanternSky'
 import { advanceRoom, continueRoom, startRoom, submitAnswer, type Creds } from '../lib/api'
 import { loadCreds, markRoleSeen, roleSeen, saveCreds } from '../lib/identity'
 
