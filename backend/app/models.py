@@ -183,13 +183,190 @@ class Check(BaseModel):
     ok: bool
 
 
+# ——— The Lantern Sorting (format "sorting") ———
+
+Format = Literal["sorting", "story"]
+QuestionKind = Literal["pick", "this_or_that", "scale"]
+N_TYPES = 4
+N_QUESTIONS = 4
+N_PROMISES = 4
+WEIGHT_MAX = 3
+OPTION_WORDS = 10  # "max ~8 words", with a little slack before a retry
+# Warm lantern colours a type may take. Ivory is kept back: it is the unsorted, unlit lantern.
+TYPE_PALETTE: dict[str, str] = {
+    "amber": "#f2a03d",
+    "rose": "#ee8b9b",
+    "gold": "#f3d36a",
+    "coral": "#f47b5e",
+    "copper": "#d67040",
+    "apricot": "#f8b98b",
+    "ruby": "#e25c4e",
+}
+
+
+def _words(text: str) -> int:
+    return len(text.split())
+
+
+class LanternType(BaseModel):
+    name: str = Field(description="1-3 words, e.g. The Hearthkeeper")
+    essence: str = Field(description="One affectionate line, under 12 words")
+    colour: str = Field(description="One of: amber, rose, gold, coral, copper, apricot, ruby")
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _name(cls, v: object) -> str:
+        return _clip(v, 32)
+
+    @field_validator("essence", mode="before")
+    @classmethod
+    def _essence(cls, v: object) -> str:
+        return _clip(v, 100)
+
+    @field_validator("colour", mode="before")
+    @classmethod
+    def _colour(cls, v: object) -> str:
+        return str(v or "").strip().lower()
+
+
+class SortOption(BaseModel):
+    text: str = Field(description="The answer as tapped, at most 8 words")
+    weights: list[int] = Field(description="Exactly 4 integers 0-3, one per lantern type, in the types' order")
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _text(cls, v: object) -> str:
+        return _clip(v, 70)
+
+
+class SortQuestion(BaseModel):
+    text: str = Field(description="The question, under 12 words")
+    kind: QuestionKind = Field(description="pick (3-4 options), this_or_that (2), scale (3, least to most)")
+    options: list[SortOption]
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _text(cls, v: object) -> str:
+        return _clip(v, 110)
+
+
+class SortingDraft(BaseModel):
+    """What the AI writes at creation. Loose on structure: sorting_problems() says what is wrong."""
+
+    title: str
+    tagline: str
+    premise: str = Field(description="1-2 short sentences")
+    host_name: str = Field(description="A named host with a one-line flavour")
+    keepsake_name: str = Field(description="Name of the keepsake card, e.g. The 2027 Lantern Map")
+    types: list[LanternType]
+    questions: list[SortQuestion]
+    promises: list[str] = Field(description="Exactly 4 small real-world acts of staying connected")
+
+    @field_validator("title", "keepsake_name", mode="before")
+    @classmethod
+    def _title(cls, v: object) -> str:
+        return _clip(v, 60)
+
+    @field_validator("tagline", "host_name", mode="before")
+    @classmethod
+    def _tagline(cls, v: object) -> str:
+        return _clip(v, 120)
+
+    @field_validator("premise", mode="before")
+    @classmethod
+    def _premise(cls, v: object) -> str:
+        return _clip(v, 300)
+
+    @field_validator("promises", mode="before")
+    @classmethod
+    def _promises(cls, v: object) -> list[str]:
+        items = v if isinstance(v, list) else []
+        return [t for t in (_clip(x, 60) for x in items) if t]
+
+
+def sorting_problems(d: SortingDraft) -> list[str]:
+    """Every structural rule a playable sorting set must meet. Empty means valid."""
+    out: list[str] = []
+    if len(d.types) != N_TYPES:
+        out.append(f"exactly {N_TYPES} types are needed, got {len(d.types)}")
+    names = [t.name.casefold() for t in d.types]
+    if any(not n for n in names) or len(set(names)) != len(names):
+        out.append("every type needs its own non-empty name")
+    if len(d.questions) != N_QUESTIONS:
+        out.append(f"exactly {N_QUESTIONS} questions are needed, got {len(d.questions)}")
+    reach = [0] * N_TYPES
+    for qi, q in enumerate(d.questions, 1):
+        n = len(q.options)
+        want = {"pick": (3, 4), "this_or_that": (2, 2), "scale": (3, 3)}[q.kind]
+        if not want[0] <= n <= want[1]:
+            out.append(f"question {qi} ({q.kind}) needs {want[0]}-{want[1]} options, got {n}")
+        if not q.text:
+            out.append(f"question {qi} is empty")
+        texts = [o.text.casefold() for o in q.options]
+        if len(set(texts)) != len(texts) or any(not t for t in texts):
+            out.append(f"question {qi} has empty or repeated options")
+        for oi, o in enumerate(q.options, 1):
+            if _words(o.text) > OPTION_WORDS:
+                out.append(f"question {qi} option {oi} is longer than 8 words")
+            if len(o.weights) != N_TYPES:
+                out.append(f"question {qi} option {oi} needs exactly {N_TYPES} weights, got {len(o.weights)}")
+                continue
+            if any(w < 0 or w > WEIGHT_MAX for w in o.weights):
+                out.append(f"question {qi} option {oi} has a weight outside 0-{WEIGHT_MAX}")
+            elif not any(o.weights):
+                out.append(f"question {qi} option {oi} points to no type (all weights 0)")
+            for i, w in enumerate(o.weights):
+                reach[i] = max(reach[i], w) if 0 <= w <= WEIGHT_MAX else reach[i]
+    if len(d.questions) == N_QUESTIONS and len({q.kind for q in d.questions}) < 2:
+        out.append("mix the question kinds: pick, this_or_that and scale")
+    if len(d.types) == N_TYPES and len(d.questions) == N_QUESTIONS:
+        for i, r in enumerate(reach):
+            if r == 0:
+                out.append(f"type {i + 1} ({d.types[i].name}) can never be reached: give it weight somewhere")
+    if len(d.promises) != N_PROMISES:
+        out.append(f"exactly {N_PROMISES} promises are needed, got {len(d.promises)}")
+    return out
+
+
+class SortingExperience(SortingDraft):
+    """A playable sorting set: counts, kinds and weights checked, colours distinct and warm."""
+
+    @model_validator(mode="after")
+    def _valid(self) -> "SortingExperience":
+        problems = sorting_problems(self)
+        colours = [t.colour for t in self.types]
+        if any(c not in TYPE_PALETTE for c in colours) or len(set(colours)) != len(colours):
+            problems.append("type colours must be distinct palette colours")
+        if problems:
+            raise ValueError("; ".join(problems))
+        return self
+
+
 class ExperiencePackage(BaseModel):
     id: str = Field(default_factory=lambda: uuid4().hex[:12])
-    experience: Experience
+    format: Format = "story"
+    experience: Experience | None = None  # story format
+    sorting: SortingExperience | None = None  # sorting format
     context: Context
     checks: list[Check]
     minutes_per_stage: int
     source: Source
+
+    @property
+    def title(self) -> str:
+        return self.sorting.title if self.sorting else self.experience.title  # type: ignore[union-attr]
+
+    @property
+    def tagline(self) -> str:
+        return self.sorting.tagline if self.sorting else self.experience.tagline  # type: ignore[union-attr]
+
+    @property
+    def premise(self) -> str:
+        return self.sorting.premise if self.sorting else self.experience.premise  # type: ignore[union-attr]
+
+    @property
+    def host_name(self) -> str:
+        return self.sorting.host_name if self.sorting else self.experience.host_name  # type: ignore[union-attr]
 
 
 # ——— Rooms ———
@@ -336,6 +513,108 @@ class Spark(BaseModel):
     at: float = Field(default_factory=time.time)
 
 
+# ——— Sorting: what the AI writes during play, and the room's sorting state ———
+
+
+class PersonalOptionDraft(BaseModel):
+    text: str = Field(description="The answer as tapped, at most 8 words")
+    first_weight: int = Field(description="0-3: how much this answer points to the FIRST of the two types")
+    second_weight: int = Field(description="0-3: how much this answer points to the SECOND of the two types")
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _text(cls, v: object) -> str:
+        return _clip(v, 70)
+
+
+class PersonalDraftItem(BaseModel):
+    player_id: str = Field(description="The player's id, exactly as given")
+    question: str = Field(description="One question for this player, under 18 words")
+    options: list[PersonalOptionDraft] = Field(description="2 or 3 options")
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def _q(cls, v: object) -> str:
+        return _clip(v, 140)
+
+
+class PersonalDraft(BaseModel):
+    questions: list[PersonalDraftItem] = Field(description="Exactly one per player")
+
+
+class PersonalOption(BaseModel):
+    text: str
+    weights: list[int]  # one per type; only the player's top two are non-zero
+
+
+class PersonalQuestion(BaseModel):
+    question: str
+    options: list[PersonalOption]
+    contrast: tuple[int, int]  # the two type indexes it decides between
+
+
+class ReadingDraftItem(BaseModel):
+    player_id: str = Field(description="The player's id, exactly as given")
+    reading: str = Field(description="Exactly 2 short sentences, under 32 words, citing 2+ of their answers")
+    talk: str = Field(description="One question for the group to answer out loud, addressed to them by name")
+
+    @field_validator("reading", mode="before")
+    @classmethod
+    def _r(cls, v: object) -> str:
+        return _clip(v, 260)
+
+    @field_validator("talk", mode="before")
+    @classmethod
+    def _t(cls, v: object) -> str:
+        return _clip(v, 180)
+
+
+class ReadingsDraft(BaseModel):
+    readings: list[ReadingDraftItem] = Field(description="Exactly one per player")
+
+
+class Reading(BaseModel):
+    reading: str
+    talk: str
+
+
+class GroupIdentity(BaseModel):
+    name: str = Field(description="A name for the group together, 2-6 words")
+    lines: list[str] = Field(description="Exactly 2 short lines on what they are together")
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _name(cls, v: object) -> str:
+        return _clip(v, 60)
+
+    @field_validator("lines", mode="before")
+    @classmethod
+    def _lines(cls, v: object) -> list[str]:
+        return _lines(v, 160, 2)
+
+
+class PromiseChoice(BaseModel):
+    promise: int
+    to: str  # player id
+
+
+SortStep = Literal["questions", "personal", "sorting", "glow", "finale"]
+
+
+class SortingState(BaseModel):
+    step: SortStep = "questions"
+    answers: dict[str, list[int]] = Field(default_factory=dict)  # player → option index per question
+    personal: dict[str, PersonalQuestion] = Field(default_factory=dict)
+    personal_answers: dict[str, int] = Field(default_factory=dict)
+    predictions: dict[str, dict[str, int]] = Field(default_factory=dict)  # predictor → target → type
+    types: dict[str, int] = Field(default_factory=dict)  # player → type index (deterministic)
+    readings: dict[str, Reading] = Field(default_factory=dict)
+    order: list[str] = Field(default_factory=list)  # reveal order
+    reveal_index: int = 0
+    promises: dict[str, PromiseChoice] = Field(default_factory=dict)
+    identity: GroupIdentity | None = None
+
+
 class Room(BaseModel):
     """Backend-owned state machine. Stage data lives in the fields below the phase."""
 
@@ -358,6 +637,7 @@ class Room(BaseModel):
     finale: Finale | None = None
     # which AI-written pieces came from the model or the fallback, e.g. {"decoy": "ai"}
     sources: dict[str, Source] = Field(default_factory=dict)
+    sort: SortingState | None = None  # format "sorting" only
 
 
 # ——— Per-player views (never contain tokens) ———
@@ -388,7 +668,7 @@ class ExperienceView(BaseModel):
 class YouView(BaseModel):
     id: str
     name: str
-    role: Role
+    role: Role | None  # story format only
     role_index: int
     is_host: bool
 
@@ -468,8 +748,93 @@ class FinaleView(BaseModel):
     created_at: float
 
 
+class TypeView(BaseModel):
+    name: str
+    essence: str
+    colour: str
+    hex: str
+
+
+class QuestionView(BaseModel):
+    """A shared question without its weights: those never leave the server."""
+
+    text: str
+    kind: QuestionKind
+    options: list[str]
+
+
+class PersonalView(BaseModel):
+    question: str
+    options: list[str]
+
+
+class SortedView(BaseModel):
+    player_id: str
+    name: str
+    type_index: int
+
+
+class RevealCard(BaseModel):
+    """The one player being sorted right now."""
+
+    index: int
+    total: int
+    player_id: str
+    name: str
+    type_index: int
+    reading: str
+    talk: str
+    predicted_right: list[str]  # ids of players who guessed this type
+    guessed: int  # how many guessed at all
+
+
+class PromiseView(BaseModel):
+    from_id: str
+    from_name: str
+    to_id: str
+    to_name: str
+    text: str
+
+
+class GuesserView(BaseModel):
+    player_id: str
+    name: str
+    right: int
+    total: int
+
+
+class SortFinaleView(BaseModel):
+    keepsake_name: str
+    title: str
+    host_name: str
+    identity_name: str
+    identity_lines: list[str]
+    types: list[TypeView]
+    members: list[SortedView]
+    promises: list[PromiseView]
+    guessers: list[GuesserView]
+    created_at: float
+
+
+class SortingView(BaseModel):
+    step: SortStep
+    types: list[TypeView]
+    questions: list[QuestionView]
+    progress: dict[str, int] = Field(description="questions answered per player (counts only)")
+    your_answers: list[int]
+    personal: PersonalView | None = None
+    your_personal: int | None = None
+    predicted: bool = False
+    promises: list[str]
+    your_promise: PromiseChoice | None = None
+    revealed: list[SortedView] = Field(default_factory=list, description="players sorted so far")
+    reveal: RevealCard | None = None
+    finale: SortFinaleView | None = None
+
+
 class RoomView(BaseModel):
     kind: Literal["player"] = "player"
+    format: Format = "story"
     code: str
     version: int
     phase: Phase
@@ -492,6 +857,7 @@ class RoomView(BaseModel):
     twist_reveal: TwistRevealView | None = None
     gift: GiftView | None = None
     finale: FinaleView | None = None
+    sorting: SortingView | None = None
 
 
 class PublicRoomView(BaseModel):
