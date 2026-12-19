@@ -11,3 +11,6 @@ export const EYEBROW = 'text-[0.68rem] tracking-[0.42em] text-parchment/45'
 
 /** "Old Lamplighter Ines, keeper of …" → "Old Lamplighter Ines" */
 export const hostShortName = (host: string) => host.split(/,\s*|\s+[—–-]\s+/)[0]
+
+/** "2027 prophecy" → "a 2027 prophecy", "ember wish" → "an ember wish" */
+export const withArticle = (noun: string) => `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`
