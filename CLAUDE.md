@@ -1,28 +1,36 @@
 # AFTERGLOW — project brief for Claude Code
 
 ## What it is
-AFTERGLOW turns a scattered group (family/friends in different cities) into one shared festive
-celebration: an AI-hosted, multi-player experience everyone joins from their phone browser.
+AFTERGLOW is a social-connection tool against holiday loneliness, for families and friends who are
+apart. It doesn't replace the family call; it gives the call something to talk about. Everyone joins
+from their phone browser, an AI host runs a short tap-based experience that sparks real conversation
+on the call, and it ends with small promises that help them stay connected afterwards.
 Built solo for the WeMakeDevs × AWS "Winter Hacks" hackathon (theme: winter & festive season).
 Deadline: Sun 20 Dec 2026, midnight IST. A working core beats extra features.
 
-## Core flow
+## Core flow: "The Lantern Sorting" (format "sorting", every new experience)
 1. Host types one sentence ("New Year's Eve with my family, 4 of us in 3 cities, 40 mins").
 2. Context Engine extracts occasion, group, participants, duration, remote, tone (AI → JSON).
-3. Generation Engine writes ONE experience (title, premise, host persona, roles, 4 stages, finale).
-4. Feasibility checks (deterministic): fits time, phone-only, no cost, 2–8 players.
-5. Host opens a room → 6-char room code + join link. Guests join by name, get a role.
-6. Play the 4 fixed stage types; AI writes each stage's content from what players submitted.
-7. Finale: a shareable keepsake card (e.g. "The 2027 Time Capsule").
+3. Generation (ONE AI call): title, host persona, 4 lantern types (name, essence, warm palette
+   colour), 4 shared questions about lives/feelings/people (pick, this-or-that, 3-point scale; options
+   ≤ ~8 words, each with hidden weights 0–3 per type), 4 "keep the glow" promises, keepsake name.
+4. Feasibility (deterministic, `sorting_problems`): counts, kinds, weights, every type reachable.
+   Fallback: hand-written New Year's Eve set.
+5. Host opens a room → 6-char code + join link. Guests join by name (no roles in this format).
+6. lobby → QUESTIONS (one per screen, lantern climbs per answer) → thinking (AI: one personal
+   question per player contrasting their top two types) → PERSONAL + PREDICT (guess others' types,
+   skippable) → thinking (scoring + AI: per player a reading citing ≥2 of their choices and a
+   "say it out loud" question for the call) → SORTING reveal (one player at a time, burst into type
+   colour, who guessed right, talk prompt; host taps Next) → KEEP THE GLOW (one promise for one
+   person) → thinking (AI: group identity) → FINALE (constellation + threads, keepsake PNG, /k/:code
+   share link).
+7. Types are computed by `sorting.score` (sum of weights; tie-break: personal question, then type
+   order). The AI never decides a type.
+UI rules for this format: taps only (no textareas), ~25 words max per screen, host speaks one short
+line per screen.
 
-Flagship demo experience: "The Year We Had" (New Year's Eve).
-
-## Fixed stage skeleton (AI writes content, backend controls order)
-- gather: each player privately writes something (e.g. a real 2026 moment) → AI weaves a story
-- decoy: AI adds ONE invented entry in the same style → everyone votes which is fake → reveal
-- twist: AI creates a surprise built from what players wrote, with a role-specific prompt each
-- gift: each player writes something for one assigned other player (e.g. a 2027 prophecy)
-- finale: AI writes headline, short story using real details, 3 highlights, closing line
+The original story format (gather → decoy → twist → gift, `format: "story"`) is still in code and
+backend-tested, but no longer offered to new experiences.
 
 ## Architecture rules (important)
 - Backend owns ALL state. Room = state machine: lobby → input → thinking → reveal → … → finale.
@@ -34,7 +42,8 @@ Flagship demo experience: "The Year We Had" (New Year's Eve).
 - Storage behind ONE interface (`backend/app/store.py`): in-memory now, DynamoDB later.
 - Multiplayer sync = polling `GET /api/rooms/{code}` every ~1.5s. No websockets.
 - Player identity: player_id + token in localStorage per room. Two browsers = two players.
-- API returns a per-player view: never leak others' private submissions or the decoy's author.
+- API returns a per-player view: never leak others' answers, the decoy's author, or anyone's type,
+  reading or guesses before their turn in the reveal. Question weights never leave the server.
 
 ## Stack
 - frontend/: React + Vite + TypeScript + Tailwind CSS + Framer Motion + react-router
