@@ -121,9 +121,36 @@ export type RoomView = {
   entries: EntryView[] | null
   reveal: RevealView | null
   /** Which AI-written pieces came from the fallback, e.g. { decoy: 'fallback' }. */
-  sources: Partial<Record<'decoy' | 'chronicle', Source>>
+  sources: Partial<Record<'decoy' | 'chronicle' | 'twist' | 'resolution' | 'finale', Source>>
   /** Recent taps on the sky (last ~12s), oldest first. */
   sparks: Spark[]
+  /** What each player writes in the gift stage, e.g. "2027 prophecy". */
+  gift_name: string
+  /** Stage III: the twist and your own role-specific prompt. */
+  twist: TwistView | null
+  /** Stage III reveal: the resolution and everyone's answers. */
+  twist_reveal: TwistRevealView | null
+  /** Stage IV: your own assignment only. */
+  gift: GiftView | null
+  finale: FinaleView | null
+}
+
+export type TwistView = { title: string; event: string; your_prompt: string }
+export type TwistRevealView = {
+  lines: string[]
+  answers: { player_id: string; name: string; role: string; text: string }[]
+}
+export type GiftView = { name: string; target_id: string; target_name: string }
+export type GiftEntry = { from_id: string; from_name: string; to_id: string; to_name: string; text: string }
+export type FinaleView = {
+  finale_name: string
+  headline: string
+  story: string[]
+  highlights: string[]
+  closing: string
+  gifts: GiftEntry[]
+  players: string[]
+  created_at: number
 }
 
 export type Spark = { id: string; player_id: string; at: number }
