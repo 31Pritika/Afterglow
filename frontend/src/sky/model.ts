@@ -33,13 +33,20 @@ export type SkyLantern = {
 export type DecoyFate = 'floating' | 'fake' | 'real'
 export type SkyDecoy = { id: string; fate: DecoyFate }
 
+/** A line of light from one lantern to another that stays while the scene holds it. */
+export type SkyThread = { from: string; to: string }
+
 export type SkyScene = {
   kind: 'none' | 'public' | 'player'
   lanterns: SkyLantern[]
   decoys: SkyDecoy[]
+  /** The finale: every lantern drifts into one constellation. */
+  constellation: boolean
+  /** Your gift link during the gift stage; every gift at the finale (drawn one after another). */
+  threads: SkyThread[]
 }
 
-export const EMPTY_SKY: SkyScene = { kind: 'none', lanterns: [], decoys: [] }
+export const EMPTY_SKY: SkyScene = { kind: 'none', lanterns: [], decoys: [], constellation: false, threads: [] }
 
 /**
  * Everything the sky can do. join/rise/unmask come from comparing views; spark from the room's
@@ -68,6 +75,8 @@ export function deriveSky(view: RoomView | PublicRoomView | null): SkyScene {
         risen: false,
       })),
       decoys: [],
+      constellation: false,
+      threads: [],
     }
   }
   const answered = new Set(view.phase === 'lobby' ? [] : view.submitted)
@@ -82,7 +91,10 @@ export function deriveSky(view: RoomView | PublicRoomView | null): SkyScene {
   let decoys: SkyDecoy[] = []
   if (view.reveal) decoys = view.reveal.entries.map((e) => ({ id: e.id, fate: e.is_fake ? 'fake' : 'real' }))
   else if (view.entries) decoys = view.entries.map((e) => ({ id: e.id, fate: 'floating' }))
-  return { kind: 'player', lanterns, decoys }
+  let threads: SkyThread[] = []
+  if (view.phase === 'finale' && view.finale) threads = view.finale.gifts.map((g) => ({ from: g.from_id, to: g.to_id }))
+  else if (view.gift) threads = [{ from: view.you.id, to: view.gift.target_id }]
+  return { kind: 'player', lanterns, decoys, constellation: view.phase === 'finale', threads }
 }
 
 /** What changed between two scenes, as events. A first scene (or a public→player switch) is a
@@ -115,4 +127,14 @@ export function seedOf(id: string, salt = 0): number {
   let h = 2166136261 ^ salt
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619)
   return ((h >>> 0) % 10000) / 10000
+}
+
+/**
+ * Where lantern i of n sits in the finale constellation, in unit space ([-1, 1] on each axis):
+ * an uneven ring, so it reads as stars someone joined up rather than a clock face.
+ */
+export function constellationSpot(i: number, n: number, id: string): { x: number; y: number } {
+  const a = -Math.PI / 2 + Math.PI / Math.max(n, 1) + (i / Math.max(n, 1)) * Math.PI * 2 + (seedOf(id, 11) - 0.5) * 0.5
+  const r = n === 1 ? 0 : 0.78 + seedOf(id, 13) * 0.3
+  return { x: Math.cos(a) * r, y: Math.sin(a) * r }
 }

@@ -1,4 +1,5 @@
-import { DECOY_RGB, seedOf, type DecoyFate, type Rgb, type SkyEvent, type SkyScene } from './model'
+import { glowSprite, bodySprite, puffSprite, mix, rgba, SMOKE, WHITE } from './sprites'
+import { constellationSpot, DECOY_RGB, seedOf, type DecoyFate, type Rgb, type SkyEvent, type SkyScene } from './model'
 
 // Canvas renderer for the Lantern Sky. One rAF loop, cached sprites, hard caps on particles.
 // Reduced motion: lanterns sit still and glow; changes fade instead of travel; the loop sleeps
@@ -7,7 +8,6 @@ import { DECOY_RGB, seedOf, type DecoyFate, type Rgb, type SkyEvent, type SkySce
 const TAU = Math.PI * 2
 const MAX_MOTES = 70 // embers + smoke
 const MAX_SPARKS = 16
-const GLOW_PX = 128 // glow sprite size in CSS px (drawn scaled)
 
 // Reveal choreography, in seconds after the reveal screen appears (matches Reveal.tsx beats:
 // the fake is unmasked at ~1.1s, "It never happened" at ~3.1s).
@@ -51,7 +51,8 @@ type Decoy = {
 
 type Spark = { rgb: Rgb; x0: number; y0: number; cx: number; cy: number; x1: number; y1: number; start: number; dur: number }
 type Mote = { kind: 'ember' | 'smoke'; rgb: Rgb; x: number; y: number; vx: number; vy: number; start: number; life: number; size: number }
-type Thread = { from: string; to: string; start: number }
+/** A line of light. Held threads (key set) stay until the scene drops them; others fade by endAt. */
+type Thread = { from: string; to: string; start: number; endAt: number; key?: string }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 const smooth = (a: number, b: number, v: number) => {
@@ -59,11 +60,6 @@ const smooth = (a: number, b: number, v: number) => {
   return p * p * (3 - 2 * p)
 }
 const easeOut = (p: number) => 1 - (1 - p) ** 3
-const rgba = ([r, g, b]: Rgb, a: number) => `rgba(${r},${g},${b},${a})`
-const mix = ([r, g, b]: Rgb, [r2, g2, b2]: Rgb, k: number): Rgb => [r + (r2 - r) * k, g + (g2 - g) * k, b + (b2 - b) * k]
-const WHITE: Rgb = [255, 247, 232]
-const SOOT: Rgb = [46, 30, 22]
-const SMOKE: Rgb = [176, 160, 148]
 
 export class SkyRenderer {
   private ctx: CanvasRenderingContext2D
@@ -81,8 +77,10 @@ export class SkyRenderer {
   private motes: Mote[] = []
   private threads: Thread[] = []
   private gustAt = -1e9
+  private gusts = 0
+  private constellation = false
+  private constellationAt = -1e9
   private stars: HTMLCanvasElement | null = null
-  private sprites = new Map<string, HTMLCanvasElement>()
   private sparksShown = 0
   private truth = ''
   private destroyed = false
@@ -103,7 +101,6 @@ export class SkyRenderer {
 
   resize(W: number, H: number, dpr: number) {
     if (W === this.W && H === this.H && dpr === this.dpr) return
-    if (dpr !== this.dpr) this.sprites.clear()
     this.W = W
     this.H = H
     this.dpr = dpr
@@ -111,6 +108,15 @@ export class SkyRenderer {
     this.canvas.height = Math.round(H * dpr)
     this.stars = this.paintStars()
     this.layout()
+    // A new window size (a rotated phone) places everything at once rather than gliding there.
+    for (const l of this.lanterns.values()) {
+      l.x = l.tx
+      l.y = l.ty
+    }
+    for (const d of this.decoys.values()) if (!d.removing) {
+      d.x = d.tx
+      d.y = d.ty
+    }
     this.wake()
   }
 
@@ -166,6 +172,20 @@ export class SkyRenderer {
         d.smoked = true
       }
     }
+    // The finale: lanterns gather into a constellation; then each gift is drawn, one after another.
+    if (scene.constellation && !this.constellation) {
+      this.constellationAt = quiet ? -1e9 : t
+      for (const th of this.threads) if (th.key) th.endAt = t // redraw every gift in order
+    }
+    this.constellation = scene.constellation
+    const wanted = new Map(scene.threads.map((th) => [`${th.from}>${th.to}`, th]))
+    for (const th of this.threads) if (th.key && !wanted.has(th.key) && th.endAt === Infinity) th.endAt = t + 1.2
+    let k = 0
+    for (const [key, th] of wanted) {
+      if (this.threads.some((x) => x.key === key && x.endAt === Infinity)) continue
+      const delay = scene.constellation ? 2.6 + k++ * 1.6 : 0.8
+      this.threads.push({ from: th.from, to: th.to, key, endAt: Infinity, start: quiet ? -1e9 : t + (this.reduced ? 0 : delay) })
+    }
     this.kind = scene.kind
     this.layout()
     this.t = t
@@ -200,10 +220,11 @@ export class SkyRenderer {
         this.spark(e.playerId, e.to)
         break
       case 'gust':
+        this.gusts++
         if (!this.reduced) this.gustAt = t
         break
       case 'thread':
-        if (this.lanterns.has(e.from) && this.lanterns.has(e.to)) this.threads.push({ from: e.from, to: e.to, start: t })
+        if (this.lanterns.has(e.from) && this.lanterns.has(e.to)) this.threads.push({ from: e.from, to: e.to, start: t, endAt: t + 5.6 })
         break
     }
     this.wake()
@@ -232,7 +253,11 @@ export class SkyRenderer {
     const horizon = this.horizonY()
     ls.forEach((l, i) => {
       const slot = left + gap * (i + 0.5)
-      if (l.risen) {
+      if (this.constellation) {
+        const spot = constellationSpot(i, ls.length, l.id)
+        l.tx = W / 2 + spot.x * Math.min(W * 0.36, 300)
+        l.ty = H * 0.3 + spot.y * Math.min(H * 0.14, 130)
+      } else if (l.risen) {
         l.tx = slot + (l.seed2 - 0.5) * gap * 0.6
         l.ty = H * (0.22 + l.seed * 0.17)
       } else {
@@ -389,8 +414,10 @@ export class SkyRenderer {
       }
     }
     if (ended.length) this.sparks = this.sparks.filter((s) => t - s.start < s.dur)
-    this.threads = this.threads.filter((th) => t - th.start < 5.6)
-    return busy || this.motes.length > 0 || this.sparks.length > 0 || this.threads.length > 0
+    this.threads = this.threads.filter((th) => t < th.endAt)
+    const threadsMoving = this.threads.some((th) => th.endAt !== Infinity || t - th.start < 1.6)
+    if (t - this.constellationAt < 4) busy = true
+    return busy || this.motes.length > 0 || this.sparks.length > 0 || threadsMoving
   }
 
   // ——— Drawing ———
@@ -405,6 +432,7 @@ export class SkyRenderer {
     const gust = g < 2.2 ? Math.exp(-g * 2.2) : 0
     if (gust) ctx.translate(Math.sin(g * 38) * 3 * gust, Math.cos(g * 31) * 2 * gust)
 
+    this.drawConstellation()
     this.drawThreads()
     for (const d of this.decoys.values()) this.drawDecoy(d, gust, g)
     for (const l of [...this.lanterns.values()].sort((a, b) => b.y - a.y)) this.drawLantern(l, gust, g)
@@ -440,7 +468,7 @@ export class SkyRenderer {
 
     ctx.globalCompositeOperation = 'lighter'
     ctx.globalAlpha = l.alpha * light * flicker * (0.5 + pulse * 0.35)
-    ctx.drawImage(this.glow(l.rgb), x - glowSize / 2, y - glowSize / 2, glowSize, glowSize)
+    ctx.drawImage(glowSprite(l.rgb, this.dpr), x - glowSize / 2, y - glowSize / 2, glowSize, glowSize)
     if (blooming) {
       ctx.globalAlpha = (1 - born) * 0.4 * l.alpha
       ctx.strokeStyle = rgba(mix(l.rgb, WHITE, 0.4), 1)
@@ -495,7 +523,7 @@ export class SkyRenderer {
       const size = 62 * (light > 1 ? 1 + (light - 1) * 0.9 : 1)
       ctx.globalCompositeOperation = 'lighter'
       ctx.globalAlpha = a * Math.min(light, 1.6) * flicker * 0.42
-      ctx.drawImage(this.glow(DECOY_RGB), x - size / 2, y - size / 2, size, size)
+      ctx.drawImage(glowSprite(DECOY_RGB, this.dpr), x - size / 2, y - size / 2, size, size)
       ctx.globalCompositeOperation = 'source-over'
     }
     this.drawBody(DECOY_RGB, x, y, 0.62, sway * 0.03, a, Math.min(1, light))
@@ -516,10 +544,10 @@ export class SkyRenderer {
     }
     if (light < 0.98) {
       ctx.globalAlpha = alpha
-      ctx.drawImage(this.body(rgb, false), x - w / 2, y - h / 2, w, h)
+      ctx.drawImage(bodySprite(rgb, false, this.dpr), x - w / 2, y - h / 2, w, h)
     }
     ctx.globalAlpha = alpha * clamp01(light)
-    ctx.drawImage(this.body(rgb, true), x - w / 2, y - h / 2, w, h)
+    ctx.drawImage(bodySprite(rgb, true, this.dpr), x - w / 2, y - h / 2, w, h)
     if (tilt) ctx.restore()
   }
 
@@ -549,7 +577,7 @@ export class SkyRenderer {
       }
       const [hx, hy] = at(p)
       ctx.globalAlpha = 0.9
-      ctx.drawImage(this.glow(s.rgb), hx - 13, hy - 13, 26, 26)
+      ctx.drawImage(glowSprite(s.rgb, this.dpr), hx - 13, hy - 13, 26, 26)
       ctx.fillStyle = rgba(WHITE, 1)
       ctx.beginPath()
       ctx.arc(hx, hy, 1.3, 0, TAU)
@@ -568,15 +596,37 @@ export class SkyRenderer {
       if (m.kind === 'smoke') {
         const size = m.size + p * 16
         ctx.globalAlpha = 0.28 * Math.sin(Math.PI * Math.min(1, p * 1.4)) * (1 - p)
-        ctx.drawImage(this.puff(), m.x - size, m.y - size, size * 2, size * 2)
+        ctx.drawImage(puffSprite(this.dpr), m.x - size, m.y - size, size * 2, size * 2)
       } else {
         ctx.globalCompositeOperation = 'lighter'
         ctx.globalAlpha = 0.9 * (1 - p)
         const size = m.size * 6
-        ctx.drawImage(this.glow(m.rgb), m.x - size / 2, m.y - size / 2, size, size)
+        ctx.drawImage(glowSprite(m.rgb, this.dpr), m.x - size / 2, m.y - size / 2, size, size)
         ctx.globalCompositeOperation = 'source-over'
       }
     }
+    ctx.globalAlpha = 1
+  }
+
+  /** Faint lines joining the lanterns in order: the shape they make together. */
+  private drawConstellation() {
+    if (!this.constellation) return
+    const { ctx, t } = this
+    const ls = [...this.lanterns.values()].sort((a, b) => a.order - b.order)
+    if (ls.length < 2) return
+    const shown = this.reduced ? 1 : smooth(2, 4, t - this.constellationAt)
+    if (!shown) return
+    ctx.globalAlpha = 0.2 * shown
+    ctx.strokeStyle = '#efe4d2'
+    ctx.lineWidth = 0.7
+    ctx.beginPath()
+    ls.forEach((l, i) => {
+      const p = this.pos(l)
+      if (i === 0) ctx.moveTo(p.x, p.y)
+      else ctx.lineTo(p.x, p.y)
+    })
+    if (ls.length > 2) ctx.closePath()
+    ctx.stroke()
     ctx.globalAlpha = 1
   }
 
@@ -589,8 +639,10 @@ export class SkyRenderer {
       const A = this.pos(a)
       const B = this.pos(b)
       const age = t - th.start
+      if (age < 0) continue
       const drawn = this.reduced ? 1 : easeOut(clamp01(age / 1.4))
-      const fade = Math.min(this.reduced ? clamp01(age / 0.4) : 1, 1 - smooth(4.4, 5.6, age))
+      const ending = th.endAt === Infinity ? 0 : smooth(th.endAt - 1.2, th.endAt, t)
+      const fade = Math.min(this.reduced ? clamp01(age / 0.4) : 1, 1 - ending)
       const cx = (A.x + B.x) / 2
       const cy = Math.min(A.y, B.y) - 60 - Math.abs(A.x - B.x) * 0.15
       const grad = ctx.createLinearGradient(A.x, A.y, B.x, B.y)
@@ -621,90 +673,11 @@ export class SkyRenderer {
       if (drawn < 1) {
         const [hx, hy] = pt(drawn)
         ctx.globalAlpha = fade
-        ctx.drawImage(this.glow(mix(a.rgb, b.rgb, drawn)), hx - 14, hy - 14, 28, 28)
+        ctx.drawImage(glowSprite(mix(a.rgb, b.rgb, drawn), this.dpr), hx - 14, hy - 14, 28, 28)
       }
       ctx.globalCompositeOperation = 'source-over'
     }
     ctx.globalAlpha = 1
-  }
-
-  // ——— Sprites (cached per hue and pixel ratio) ———
-
-  private sprite(key: string, w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
-    let s = this.sprites.get(key)
-    if (!s) {
-      s = document.createElement('canvas')
-      s.width = Math.ceil(w * this.dpr)
-      s.height = Math.ceil(h * this.dpr)
-      const c = s.getContext('2d')!
-      c.scale(this.dpr, this.dpr)
-      paint(c)
-      this.sprites.set(key, s)
-    }
-    return s
-  }
-
-  private glow(rgb: Rgb) {
-    const key = `g${rgb.map(Math.round).join(',')}`
-    return this.sprite(key, GLOW_PX, GLOW_PX, (c) => {
-      const r = GLOW_PX / 2
-      const g = c.createRadialGradient(r, r, 0, r, r, r)
-      g.addColorStop(0, rgba(mix(rgb, WHITE, 0.3), 1))
-      g.addColorStop(0.18, rgba(rgb, 0.55))
-      g.addColorStop(0.5, rgba(rgb, 0.12))
-      g.addColorStop(1, rgba(rgb, 0))
-      c.fillStyle = g
-      c.fillRect(0, 0, GLOW_PX, GLOW_PX)
-    })
-  }
-
-  private puff() {
-    return this.sprite('smoke', 32, 32, (c) => {
-      const g = c.createRadialGradient(16, 16, 0, 16, 16, 16)
-      g.addColorStop(0, rgba(SMOKE, 0.9))
-      g.addColorStop(1, rgba(SMOKE, 0))
-      c.fillStyle = g
-      c.fillRect(0, 0, 32, 32)
-    })
-  }
-
-  private body(rgb: Rgb, lit: boolean) {
-    const key = `b${lit ? 1 : 0}${rgb.join(',')}`
-    return this.sprite(key, 22, 28, (c) => {
-      c.translate(11, 14)
-      const shape = () => {
-        c.beginPath()
-        c.moveTo(-4.6, -8.5)
-        c.bezierCurveTo(-9.6, -6.5, -9.6, 6.5, -4.6, 8.5)
-        c.lineTo(4.6, 8.5)
-        c.bezierCurveTo(9.6, 6.5, 9.6, -6.5, 4.6, -8.5)
-        c.closePath()
-      }
-      shape()
-      if (lit) {
-        const g = c.createRadialGradient(0, 2, 0.5, 0, 1, 10)
-        g.addColorStop(0, rgba(mix(rgb, WHITE, 0.85), 1))
-        g.addColorStop(0.45, rgba(mix(rgb, WHITE, 0.25), 1))
-        g.addColorStop(1, rgba(mix(rgb, SOOT, 0.35), 1))
-        c.fillStyle = g
-      } else {
-        c.fillStyle = rgba(mix(rgb, SOOT, 0.82), 0.95)
-      }
-      c.fill()
-      // paper ribs
-      c.strokeStyle = rgba(mix(rgb, SOOT, lit ? 0.45 : 0.6), lit ? 0.45 : 0.6)
-      c.lineWidth = 0.6
-      for (const k of [-1, 1]) {
-        c.beginPath()
-        c.moveTo(k * 2.2, -8.3)
-        c.quadraticCurveTo(k * 4.8, 0, k * 2.2, 8.3)
-        c.stroke()
-      }
-      // cap and rim
-      c.fillStyle = rgba(SOOT, 0.95)
-      c.fillRect(-3.8, -10, 7.6, 1.8)
-      c.fillRect(-3.4, 8.2, 6.8, 1.5)
-    })
   }
 
   private paintStars() {
@@ -738,7 +711,8 @@ export class SkyRenderer {
     const lit = [...this.lanterns.values()].filter((l) => l.alpha > 0.5).length
     const out = [...this.decoys.values()].filter((d) => d.fate === 'fake' && d.light < 0.05).map((d) => d.id)
     const bright = [...this.decoys.values()].filter((d) => d.light > 1.3).length
-    const truth = `${risen.join(' ')}|${lit}|${out.join(' ')}|${bright}|${this.sparksShown}|${this.decoys.size}`
+    const drawn = this.threads.filter((th) => th.key && th.endAt === Infinity && this.t - th.start >= 1.4).length
+    const truth = `${risen.join(' ')}|${lit}|${out.join(' ')}|${bright}|${this.sparksShown}|${this.decoys.size}|${this.gusts}|${drawn}|${this.constellation}`
     if (truth === this.truth) return
     this.truth = truth
     Object.assign(this.canvas.dataset, {
@@ -747,6 +721,9 @@ export class SkyRenderer {
       out: out.join(' '),
       bright: String(bright),
       sparks: String(this.sparksShown),
+      gusts: String(this.gusts),
+      threads: String(drawn),
+      constellation: String(this.constellation),
       decoys: String(this.decoys.size),
     })
   }
