@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import Atmosphere from '../components/Atmosphere'
 import ExperienceReveal from '../components/ExperienceReveal'
+import SortingPreview from '../components/sorting/SortingPreview'
 import OfflineLabel from '../components/OfflineLabel'
 import WritingScene from '../components/WritingScene'
 import {
@@ -53,8 +54,8 @@ function creationLines(c: Context) {
     `Listening for what ${c.occasion} means to your ${c.group}…`,
     c.remote ? 'Drawing one thread between every city…' : 'Pulling the chairs a little closer…',
     'Choosing a voice for your host…',
-    'Hiding one moment that never happened…',
-    'Writing the last line first…',
+    'Mixing four lantern colours…',
+    'Asking the questions worth talking about…',
   ]
 }
 
@@ -266,7 +267,12 @@ export default function CreatePage() {
 
           {phase.name === 'writing' && understood && <WritingScene key="writing" lines={creationLines(understood.context)} />}
 
-          {phase.name === 'reveal' && <ExperienceReveal key="reveal" pkg={phase.pkg} />}
+          {phase.name === 'reveal' &&
+            (phase.pkg.format === 'sorting' ? (
+              <SortingPreview key="reveal" pkg={phase.pkg} />
+            ) : (
+              <ExperienceReveal key="reveal" pkg={phase.pkg} />
+            ))}
         </AnimatePresence>
       </main>
     </>
