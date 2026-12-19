@@ -51,11 +51,13 @@ for (const size of [
     // 4. Reveal
     const reveal = page.getByTestId('reveal');
     await expect(reveal).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Year We Had');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Lantern Sorting');
     await expect(reveal.getByTestId('offline-host')).toBeVisible();
     await expect(page.getByTestId('host')).toContainText('Old Lamplighter Ines');
-    await expect(page.getByTestId('stage')).toHaveCount(4);
-    await expect(page.getByTestId('checks')).toContainText('Fits in 40 minutes');
+    await expect(page.getByTestId('lantern-type')).toHaveCount(4);
+    await expect(page.getByTestId('stage')).toHaveCount(5);
+    await expect(page.getByTestId('checks')).toContainText('4 questions, 4 lanterns');
+    await expect(page.getByTestId('checks')).toContainText('Taps only, no typing');
     await expect(page.getByTestId('checks')).toContainText('Works across cities');
     await page.waitForTimeout(3500); // opening titles finish
     await noOverflow(page);
