@@ -37,16 +37,21 @@ export default function SortingReveal({ room, onNext }: Props) {
   const { busy, error, run } = useAction()
 
   // The sky: release this lantern's colour on the beat, then send each right guess as a spark.
+  // Keyed on values, not the card object: every poll brings a new object and must not restart the beats.
+  const guessers = card.predicted_right.join(' ')
   useEffect(() => {
     const timers = [
       setTimeout(() => skyBus.emit({ type: 'release', id: card.player_id }), BURST_AT * scale * 1000),
-      ...card.predicted_right.map((pid, i) =>
-        setTimeout(() => skyBus.emit({ type: 'spark', playerId: pid, toPlayer: card.player_id }), (GUESS_AT + 0.3 + i * 0.45) * scale * 1000),
-      ),
+      ...guessers
+        .split(' ')
+        .filter(Boolean)
+        .map((pid, i) =>
+          setTimeout(() => skyBus.emit({ type: 'spark', playerId: pid, toPlayer: card.player_id }), (GUESS_AT + 0.3 + i * 0.45) * scale * 1000),
+        ),
       setTimeout(() => setTalk(true), TALK_AT * scale * 1000),
     ]
     return () => timers.forEach(clearTimeout)
-  }, [card.player_id, card.predicted_right, scale])
+  }, [card.player_id, guessers, scale])
 
   useEffect(() => {
     if (!talk) return
@@ -140,7 +145,7 @@ export default function SortingReveal({ room, onNext }: Props) {
             initial={{ opacity: 0, y: reduce ? 0 : 16, filter: reduce ? 'none' : 'blur(8px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             transition={{ duration: reduce ? 0.3 : 1.4, ease: EASE }}
-            className="flex min-h-[calc(100svh-12rem)] flex-col justify-center pb-10"
+            className="pb-10 pt-12"
           >
             <p className="text-[0.68rem] tracking-[0.42em]" style={{ color: `${type.hex}cc` }}>
               SAY IT OUT LOUD

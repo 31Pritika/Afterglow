@@ -80,6 +80,7 @@ export class SkyRenderer {
   private gustAt = -1e9
   private gusts = 0
   private constellation = false
+  private ceiling: number | undefined
   private constellationAt = -1e9
   private stars: HTMLCanvasElement | null = null
   private sparksShown = 0
@@ -181,6 +182,7 @@ export class SkyRenderer {
       for (const th of this.threads) if (th.key) th.endAt = t // redraw every gift in order
     }
     this.constellation = scene.constellation
+    this.ceiling = scene.ceiling
     const wanted = new Map(scene.threads.map((th) => [`${th.from}>${th.to}`, th]))
     for (const th of this.threads) if (th.key && !wanted.has(th.key) && th.endAt === Infinity) th.endAt = t + 1.2
     let k = 0
@@ -281,7 +283,7 @@ export class SkyRenderer {
       } else {
         // the horizon at lift 0, its own spot high in the sky at lift 1, a step between for each answer
         const low = horizon - (n > 4 && i % 2 ? 14 : 0) // stagger so names don't touch
-        const high = H * (0.22 + l.seed * 0.17)
+        const high = this.ceiling === undefined ? H * (0.22 + l.seed * 0.17) : H * (this.ceiling + l.seed * 0.07)
         const k = clamp01(l.lift)
         l.tx = slot + (l.seed2 - 0.5) * gap * 0.6 * k
         l.ty = low + (high - low) * k

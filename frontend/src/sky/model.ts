@@ -50,6 +50,8 @@ export type SkyScene = {
   constellation: boolean
   /** Your gift link during the gift stage; every gift at the finale (drawn one after another). */
   threads: SkyThread[]
+  /** Where a fully risen lantern sits, as a fraction of the height. Lower keeps the words clear. */
+  ceiling?: number
 }
 
 export const EMPTY_SKY: SkyScene = { kind: 'none', lanterns: [], decoys: [], constellation: false, threads: [] }
@@ -132,7 +134,8 @@ function deriveSortingSky(view: RoomView, released: ReadonlySet<string>): SkySce
   let threads: SkyThread[] = []
   if (view.phase === 'finale' && s.finale) threads = s.finale.promises.map((x) => ({ from: x.from_id, to: x.to_id }))
   else if (s.step === 'glow' && s.your_promise) threads = [{ from: view.you.id, to: s.your_promise.to }]
-  return { kind: 'player', lanterns, decoys: [], constellation: view.phase === 'finale', threads }
+  // Risen lanterns wait in the lower sky, under the words: the climb and the burst both stay in view.
+  return { kind: 'player', lanterns, decoys: [], constellation: view.phase === 'finale', threads, ceiling: 0.6 }
 }
 
 /** What changed between two scenes, as events. A first scene (or a public→player switch) is a
