@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sendSpark, type Creds, type PublicRoomView, type RoomView } from '../lib/api'
 import { skyBus } from './bus'
 import { deriveSky, diffSky, EMPTY_SKY, isEmptySky, type SkyScene } from './model'
@@ -13,7 +13,12 @@ export default function LanternSky({ view, creds }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rendererRef = useRef<SkyRenderer | null>(null)
   const sceneRef = useRef<SkyScene>(EMPTY_SKY)
-  const scene = useMemo(() => deriveSky(view), [view])
+  const [released, setReleased] = useState<ReadonlySet<string>>(() => new Set())
+  useEffect(
+    () => skyBus.on((e) => e.type === 'release' && setReleased((r) => (r.has(e.id) ? r : new Set(r).add(e.id)))),
+    [],
+  )
+  const scene = useMemo(() => deriveSky(view, released), [view, released])
 
   // Mount the renderer; keep it sized and aware of reduced motion.
   useLayoutEffect(() => {
@@ -104,7 +109,7 @@ function SkyCaption({ scene }: { scene: SkyScene }) {
   return (
     <ul className="sr-only" aria-label="The lantern sky">
       {scene.lanterns.map((l) => (
-        <li key={l.id} data-testid="lantern" data-player={l.id} data-risen={l.risen}>
+        <li key={l.id} data-testid="lantern" data-player={l.id} data-risen={l.risen} data-sorted={l.sorted ?? false}>
           {l.you ? 'Your' : `${l.name}’s`} lantern, {l.risen ? 'high in the sky' : 'on the horizon'}
         </li>
       ))}

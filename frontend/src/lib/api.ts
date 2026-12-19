@@ -37,9 +37,27 @@ export type Experience = {
 
 export type Check = { label: string; ok: boolean }
 
+export type Format = 'sorting' | 'story'
+export type QuestionKind = 'pick' | 'this_or_that' | 'scale'
+export type LanternType = { name: string; essence: string; colour: string }
+export type SortingExperience = {
+  title: string
+  tagline: string
+  premise: string
+  host_name: string
+  keepsake_name: string
+  types: LanternType[]
+  questions: { text: string; kind: QuestionKind; options: { text: string }[] }[]
+  promises: string[]
+}
+
 export type ExperiencePackage = {
   id: string
-  experience: Experience
+  format: Format
+  /** Story format only. */
+  experience: Experience | null
+  /** Sorting format (every new experience). */
+  sorting: SortingExperience | null
   context: Context
   checks: Check[]
   minutes_per_stage: number
@@ -94,6 +112,7 @@ export type RevealView = {
 
 export type RoomView = {
   kind: 'player'
+  format: Format
   code: string
   version: number
   phase: Phase
@@ -111,7 +130,7 @@ export type RoomView = {
   }
   players: PlayerView[]
   current_stage: StagePlan | null
-  you: { id: string; name: string; role: Role; role_index: number; is_host: boolean }
+  you: { id: string; name: string; role: Role | null; role_index: number; is_host: boolean }
   /** Player ids who have answered the current stage (never what they wrote). */
   submitted: string[]
   your_submission: string | null
@@ -121,7 +140,7 @@ export type RoomView = {
   entries: EntryView[] | null
   reveal: RevealView | null
   /** Which AI-written pieces came from the fallback, e.g. { decoy: 'fallback' }. */
-  sources: Partial<Record<'decoy' | 'chronicle' | 'twist' | 'resolution' | 'finale', Source>>
+  sources: Partial<Record<'decoy' | 'chronicle' | 'twist' | 'resolution' | 'finale' | 'personal' | 'readings' | 'identity', Source>>
   /** Recent taps on the sky (last ~12s), oldest first. */
   sparks: Spark[]
   /** What each player writes in the gift stage, e.g. "2027 prophecy". */
@@ -133,6 +152,55 @@ export type RoomView = {
   /** Stage IV: your own assignment only. */
   gift: GiftView | null
   finale: FinaleView | null
+  /** The Lantern Sorting. Null in the story format. */
+  sorting: SortingView | null
+}
+
+export type SortStep = 'questions' | 'personal' | 'sorting' | 'glow' | 'finale'
+export type TypeView = { name: string; essence: string; colour: string; hex: string }
+export type QuestionView = { text: string; kind: QuestionKind; options: string[] }
+export type SortedView = { player_id: string; name: string; type_index: number }
+export type RevealCard = {
+  index: number
+  total: number
+  player_id: string
+  name: string
+  type_index: number
+  reading: string
+  talk: string
+  /** Ids of the players who guessed this lantern. */
+  predicted_right: string[]
+  guessed: number
+}
+export type PromiseView = { from_id: string; from_name: string; to_id: string; to_name: string; text: string }
+export type SortFinaleView = {
+  keepsake_name: string
+  title: string
+  host_name: string
+  identity_name: string
+  identity_lines: string[]
+  types: TypeView[]
+  members: SortedView[]
+  promises: PromiseView[]
+  guessers: { player_id: string; name: string; right: number; total: number }[]
+  created_at: number
+}
+export type SortingView = {
+  step: SortStep
+  types: TypeView[]
+  questions: QuestionView[]
+  /** Questions answered per player id: counts only, never choices. */
+  progress: Record<string, number>
+  your_answers: number[]
+  personal: { question: string; options: string[] } | null
+  your_personal: number | null
+  predicted: boolean
+  promises: string[]
+  your_promise: { promise: number; to: string } | null
+  /** Players sorted so far (the current one included). */
+  revealed: SortedView[]
+  reveal: RevealCard | null
+  finale: SortFinaleView | null
 }
 
 export type TwistView = { title: string; event: string; your_prompt: string }
@@ -195,6 +263,32 @@ export const continueRoom = (code: string, creds: Creds) =>
 /** A tap on the sky. 429 when the same player sparked under a second ago. */
 export const sendSpark = (code: string, creds: Creds) =>
   request<Spark>(`/api/rooms/${code}/spark`, { method: 'POST', body: JSON.stringify(creds) })
+
+// ——— The Lantern Sorting ———
+
+const post = <T,>(code: string, path: string, body: object) =>
+  request<T>(`/api/rooms/${code}/${path}`, { method: 'POST', body: JSON.stringify(body) })
+
+export const answerQuestion = (code: string, creds: Creds, question: number, option: number) =>
+  post<RoomView>(code, 'answer', { ...creds, question, option })
+
+export const answerPersonal = (code: string, creds: Creds, option: number) =>
+  post<RoomView>(code, 'personal', { ...creds, option })
+
+/** player id → type index. An empty object skips. */
+export const sendPredictions = (code: string, creds: Creds, guesses: Record<string, number>) =>
+  post<RoomView>(code, 'predict', { ...creds, guesses })
+
+export const makePromise = (code: string, creds: Creds, promise: number, to: string) =>
+  post<RoomView>(code, 'promise', { ...creds, promise, to })
+
+export const getKeepsake = (code: string) => request<SortFinaleView>(`/api/rooms/${code}/keepsake`)
+
+/** "#f2a03d" → [242, 160, 61] */
+export function hexRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
 
 /** "40 min" → 40, "1 hour" → 60 */
 export function parseMinutes(option: string): number | null {

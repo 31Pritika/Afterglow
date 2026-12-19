@@ -1,23 +1,12 @@
 import { motion, useReducedMotion } from 'framer-motion'
-import { toPng } from 'html-to-image'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { RoomView } from '../../lib/api'
+import { downloadPng, slug } from '../../lib/snapshot'
 import OfflineLabel from '../OfflineLabel'
 import KeepsakeCard from './KeepsakeCard'
 import { EASE, EMBER_BUTTON, EYEBROW, QUIET_BUTTON } from './ui'
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'keepsake'
-
-/** Fonts are embedded when they can be fetched; offline, the card still saves in system type. */
-async function snapshot(node: HTMLElement) {
-  const options = { pixelRatio: 2, backgroundColor: '#0f0b09', cacheBust: true }
-  try {
-    return await toPng(node, options)
-  } catch {
-    return await toPng(node, { ...options, skipFonts: true })
-  }
-}
 
 /** The finale: the lanterns gather into one constellation, the gifts are drawn, then the keepsake. */
 export default function FinaleScreen({ room }: { room: RoomView }) {
@@ -41,11 +30,7 @@ export default function FinaleScreen({ room }: { room: RoomView }) {
     setSaving(true)
     setError(null)
     try {
-      const url = await snapshot(card.current)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `afterglow-${slug(f.finale_name)}.png`
-      a.click()
+      await downloadPng(card.current, `afterglow-${slug(f.finale_name)}.png`)
     } catch {
       setError('The keepsake wouldn’t save. Try a screenshot instead?')
     } finally {

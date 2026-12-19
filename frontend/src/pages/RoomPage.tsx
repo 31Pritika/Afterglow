@@ -63,7 +63,7 @@ export default function RoomPage() {
     screen = <JoinScreen key="join" room={view} onJoined={onJoined} />
   } else if (view?.phase === 'lobby') {
     if (view.you.is_host) screen = <HostLobby key="host" room={view} onBegin={begin} />
-    else if (!revealDone) screen = <RoleReveal key="reveal" role={view.you.role} onDone={finishReveal} />
+    else if (!revealDone && view.you.role) screen = <RoleReveal key="reveal" role={view.you.role} onDone={finishReveal} />
     else screen = <GuestLobby key="guest" room={view} />
   } else if (view) {
     const kind = view.current_stage?.kind

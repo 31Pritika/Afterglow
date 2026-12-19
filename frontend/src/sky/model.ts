@@ -1,4 +1,4 @@
-import type { PublicRoomView, RoomView } from '../lib/api'
+import { hexRgb, type PublicRoomView, type RoomView } from '../lib/api'
 
 // The Lantern Sky is drawn only from the room view: this file turns a view into a scene, and the
 // difference between two scenes into events. No timers, no AI, no network.
@@ -17,6 +17,8 @@ export const HUES = [
 export type Rgb = readonly [number, number, number]
 /** The unlabelled decoy lanterns share one pale, anonymous light. */
 export const DECOY_RGB: Rgb = [246, 226, 190]
+/** The Lantern Sorting: a lantern not yet sorted burns pale; its type colour arrives in a burst. */
+export const UNSORTED_RGB: Rgb = [226, 212, 190]
 
 export type SkyLantern = {
   id: string
@@ -27,6 +29,10 @@ export type SkyLantern = {
   you: boolean
   /** Answered the current stage: high in the sky. Otherwise low on the horizon. */
   risen: boolean
+  /** How far up, 0 (horizon) to 1 (high). The sorting raises it one step per answer. */
+  lift?: number
+  /** The sorting: this lantern has been given its type colour. */
+  sorted?: boolean
 }
 
 /** floating: unlabelled, before the reveal. fake: goes out. real: burns brighter. */
@@ -57,11 +63,14 @@ export type SkyEvent =
   | { type: 'join'; id: string }
   | { type: 'rise'; id: string }
   | { type: 'unmask'; fakeId: string }
-  | { type: 'spark'; playerId: string; to?: { x: number; y: number } }
+  | { type: 'spark'; playerId: string; to?: { x: number; y: number }; toPlayer?: string }
+  | { type: 'burst'; id: string }
+  /** The sorting reveal says when the current player's colour may show (after the suspense). */
+  | { type: 'release'; id: string }
   | { type: 'gust' }
   | { type: 'thread'; from: string; to: string }
 
-export function deriveSky(view: RoomView | PublicRoomView | null): SkyScene {
+export function deriveSky(view: RoomView | PublicRoomView | null, released: ReadonlySet<string> = new Set()): SkyScene {
   if (!view) return EMPTY_SKY
   if (view.kind === 'public') {
     return {
@@ -79,6 +88,7 @@ export function deriveSky(view: RoomView | PublicRoomView | null): SkyScene {
       threads: [],
     }
   }
+  if (view.sorting) return deriveSortingSky(view, released)
   const answered = new Set(view.phase === 'lobby' ? [] : view.submitted)
   const lanterns = view.players.map((p, i) => ({
     id: p.id,
@@ -97,6 +107,34 @@ export function deriveSky(view: RoomView | PublicRoomView | null): SkyScene {
   return { kind: 'player', lanterns, decoys, constellation: view.phase === 'finale', threads }
 }
 
+/** The sorting sky: lanterns climb one step per answer, then burst into their type's colour. */
+function deriveSortingSky(view: RoomView, released: ReadonlySet<string>): SkyScene {
+  const s = view.sorting!
+  const steps = Math.max(1, s.questions.length)
+  // The player being revealed right now keeps a pale lantern until the reveal releases the colour.
+  const held = s.reveal && !released.has(s.reveal.player_id) ? s.reveal.player_id : null
+  const sortedAs = new Map(s.revealed.filter((r) => r.player_id !== held).map((r) => [r.player_id, s.types[r.type_index]]))
+  const asking = s.step === 'questions' && view.phase === 'input'
+  const lanterns = view.players.map((p, i) => {
+    const type = sortedAs.get(p.id)
+    const lift = view.phase === 'lobby' ? 0 : asking ? Math.min(1, (s.progress[p.id] ?? 0) / steps) : 1
+    return {
+      id: p.id,
+      name: p.name,
+      rgb: type ? (hexRgb(type.hex) as Rgb) : UNSORTED_RGB,
+      order: i,
+      you: p.id === view.you.id,
+      risen: lift >= 1,
+      lift,
+      sorted: !!type,
+    }
+  })
+  let threads: SkyThread[] = []
+  if (view.phase === 'finale' && s.finale) threads = s.finale.promises.map((x) => ({ from: x.from_id, to: x.to_id }))
+  else if (s.step === 'glow' && s.your_promise) threads = [{ from: view.you.id, to: s.your_promise.to }]
+  return { kind: 'player', lanterns, decoys: [], constellation: view.phase === 'finale', threads }
+}
+
 /** What changed between two scenes, as events. A first scene (or a public→player switch) is a
  * quiet sync: no blooms for people who were already there, except your own lantern on joining. */
 export function diffSky(prev: SkyScene, next: SkyScene): SkyEvent[] {
@@ -107,7 +145,8 @@ export function diffSky(prev: SkyScene, next: SkyScene): SkyEvent[] {
   for (const l of next.lanterns) {
     const old = before.get(l.id)
     if (!old) events.push({ type: 'join', id: l.id })
-    else if (l.risen && !old.risen) events.push({ type: 'rise', id: l.id })
+    else if ((l.lift ?? +l.risen) > (old.lift ?? +old.risen)) events.push({ type: 'rise', id: l.id })
+    if (old && l.sorted && !old.sorted) events.push({ type: 'burst', id: l.id })
   }
   const fake = next.decoys.find((d) => d.fate === 'fake')
   const wasFake = prev.decoys.some((d) => d.fate === 'fake')

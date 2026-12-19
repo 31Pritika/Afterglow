@@ -20,13 +20,20 @@ export default function GuestLobby({ room }: { room: RoomView }) {
         {room.source === 'fallback' && <OfflineLabel />}
       </div>
 
-      <div className="mt-8 border-l border-ember/60 pl-5">
-        <p className="text-[0.68rem] tracking-[0.32em] text-parchment/40">YOUR ROLE</p>
-        <p data-testid="your-role" className="mt-2 font-display text-[2rem] leading-tight text-ember-glow">
-          {room.you.role.name}
-        </p>
-        <p className="mt-2 max-w-[30rem] text-[0.92rem] leading-relaxed text-parchment-dim">{room.you.role.description}</p>
-      </div>
+      {room.you.role ? (
+        <div className="mt-8 border-l border-ember/60 pl-5">
+          <p className="text-[0.68rem] tracking-[0.32em] text-parchment/40">YOUR ROLE</p>
+          <p data-testid="your-role" className="mt-2 font-display text-[2rem] leading-tight text-ember-glow">
+            {room.you.role.name}
+          </p>
+          <p className="mt-2 max-w-[30rem] text-[0.92rem] leading-relaxed text-parchment-dim">{room.you.role.description}</p>
+        </div>
+      ) : (
+        <div className="mt-8 border-l border-ember/60 pl-5">
+          <p className="font-display text-[1.6rem] leading-tight text-parchment">Your lantern is unlit.</p>
+          <p className="mt-2 text-[0.92rem] text-parchment-dim">Four taps tonight decide its colour.</p>
+        </div>
+      )}
 
       <motion.p
         data-testid="waiting"

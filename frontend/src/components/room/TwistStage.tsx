@@ -49,7 +49,7 @@ export default function TwistStage({ room, onSubmit, onAdvance }: Props) {
             key="write"
             id="twist-answer"
             label={<span data-testid="twist-prompt">{twist.your_prompt}</span>}
-            note={`You are ${room.you.role.name}. Only ${host} sees this until the reveal.`}
+            note={`You are ${room.you.role?.name ?? "here"}. Only ${host} sees this until the reveal.`}
             placeholder={room.current_stage?.placeholder ?? ''}
             max={240}
             delay={2.6}

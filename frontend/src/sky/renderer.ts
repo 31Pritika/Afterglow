@@ -22,6 +22,7 @@ type Lantern = {
   order: number
   you: boolean
   risen: boolean
+  lift: number
   seed: number
   seed2: number
   x: number
@@ -82,6 +83,7 @@ export class SkyRenderer {
   private constellationAt = -1e9
   private stars: HTMLCanvasElement | null = null
   private sparksShown = 0
+  private bursts = 0
   private truth = ''
   private destroyed = false
 
@@ -131,6 +133,7 @@ export class SkyRenderer {
       const twin = quiet ? byOrder.get(s.order) : undefined
       const l: Lantern = this.lanterns.get(s.id) ?? {
         ...s,
+        lift: s.lift ?? (s.risen ? 1 : 0),
         seed: seedOf(s.id),
         seed2: seedOf(s.id, 7),
         x: twin?.x ?? NaN,
@@ -141,7 +144,7 @@ export class SkyRenderer {
         bornAt: -1e9,
         pulseAt: -1e9,
       }
-      Object.assign(l, { name: s.name, rgb: s.rgb, order: s.order, you: s.you, risen: s.risen })
+      Object.assign(l, { name: s.name, rgb: s.rgb, order: s.order, you: s.you, risen: s.risen, lift: s.lift ?? (s.risen ? 1 : 0) })
       next.set(s.id, l)
     }
     this.lanterns = next
@@ -216,9 +219,27 @@ export class SkyRenderer {
         }
         break
       }
-      case 'spark':
-        this.spark(e.playerId, e.to)
+      case 'spark': {
+        const target = e.toPlayer ? this.lanterns.get(e.toPlayer) : undefined
+        this.spark(e.playerId, target ? { x: this.pos(target).x, y: this.pos(target).y - 4 } : e.to)
         break
+      }
+      case 'burst': {
+        const l = this.lanterns.get(e.id)
+        if (!l) break
+        this.bursts++
+        if (this.reduced) {
+          l.pulseAt = t
+          break
+        }
+        l.bornAt = t // the bloom, in its new colour
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * TAU + Math.random() * 0.4
+          const v = 26 + Math.random() * 36
+          this.ember(l.rgb, l.x, l.y, Math.cos(a) * v, Math.sin(a) * v - 10, 1.3 + Math.random() * 0.8)
+        }
+        break
+      }
       case 'gust':
         this.gusts++
         if (!this.reduced) this.gustAt = t
@@ -257,12 +278,13 @@ export class SkyRenderer {
         const spot = constellationSpot(i, ls.length, l.id)
         l.tx = W / 2 + spot.x * Math.min(W * 0.36, 300)
         l.ty = H * 0.3 + spot.y * Math.min(H * 0.14, 130)
-      } else if (l.risen) {
-        l.tx = slot + (l.seed2 - 0.5) * gap * 0.6
-        l.ty = H * (0.22 + l.seed * 0.17)
       } else {
-        l.tx = slot
-        l.ty = horizon - (n > 4 && i % 2 ? 14 : 0) // stagger so names don't touch
+        // the horizon at lift 0, its own spot high in the sky at lift 1, a step between for each answer
+        const low = horizon - (n > 4 && i % 2 ? 14 : 0) // stagger so names don't touch
+        const high = H * (0.22 + l.seed * 0.17)
+        const k = clamp01(l.lift)
+        l.tx = slot + (l.seed2 - 0.5) * gap * 0.6 * k
+        l.ty = low + (high - low) * k
       }
       if (Number.isNaN(l.x)) {
         l.x = l.tx
@@ -712,7 +734,7 @@ export class SkyRenderer {
     const out = [...this.decoys.values()].filter((d) => d.fate === 'fake' && d.light < 0.05).map((d) => d.id)
     const bright = [...this.decoys.values()].filter((d) => d.light > 1.3).length
     const drawn = this.threads.filter((th) => th.key && th.endAt === Infinity && this.t - th.start >= 1.4).length
-    const truth = `${risen.join(' ')}|${lit}|${out.join(' ')}|${bright}|${this.sparksShown}|${this.decoys.size}|${this.gusts}|${drawn}|${this.constellation}`
+    const truth = `${risen.join(' ')}|${lit}|${out.join(' ')}|${bright}|${this.sparksShown}|${this.decoys.size}|${this.gusts}|${drawn}|${this.constellation}|${this.bursts}`
     if (truth === this.truth) return
     this.truth = truth
     Object.assign(this.canvas.dataset, {
@@ -725,6 +747,7 @@ export class SkyRenderer {
       threads: String(drawn),
       constellation: String(this.constellation),
       decoys: String(this.decoys.size),
+      bursts: String(this.bursts),
     })
   }
 }
