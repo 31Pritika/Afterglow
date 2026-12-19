@@ -14,6 +14,7 @@ from app.models import (  # noqa: E402
     PublicRoomView,
     RoomView,
     Source,
+    Spark,
 )
 from app.store import store  # noqa: E402
 
@@ -150,3 +151,8 @@ def advance(code: str, body: Credentials, background: BackgroundTasks) -> RoomVi
 def continue_room(code: str, body: Credentials) -> RoomView:
     room = rooms.continue_on(code, body.player_id, body.token)
     return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
+
+
+@app.post("/api/rooms/{code}/spark")
+def spark(code: str, body: Credentials) -> Spark:
+    return rooms.spark(code, body.player_id, body.token)

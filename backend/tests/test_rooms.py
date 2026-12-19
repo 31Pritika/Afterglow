@@ -138,3 +138,44 @@ def test_store_rejects_stale_version(package_id):
     assert saved.version == 1
     with pytest.raises(VersionConflict):
         store.save_room(second)
+
+
+def spark(code, creds):
+    return client.post(f"/api/rooms/{code}/spark", json={"player_id": creds["player_id"], "token": creds["token"]})
+
+
+def test_sparks_are_shared_rate_limited_and_leave_the_room_alone(package_id, monkeypatch):
+    host = open_room(package_id)
+    code = host["code"]
+    ravi = join(code, "Ravi").json()
+    version = view(code, host)["version"]
+
+    clock = [1000.0]
+    monkeypatch.setattr(rooms.time, "time", lambda: clock[0])
+    first = spark(code, ravi)
+    assert first.status_code == 200
+    assert spark(code, ravi).status_code == 429  # one per second per player
+    assert spark(code, host).status_code == 200  # others aren't held back
+    clock[0] += 1.0
+    assert spark(code, ravi).status_code == 200
+
+    seen = view(code, host)
+    assert [s["player_id"] for s in seen["sparks"]] == [ravi["player_id"], host["player_id"], ravi["player_id"]]
+    assert seen["sparks"][0]["id"] == first.json()["id"]
+    assert seen["version"] == version  # sparks never bump the room
+    assert spark(code, {"player_id": ravi["player_id"], "token": "nope"}).status_code == 403
+    assert "sparks" not in view(code)  # strangers see nothing
+
+    clock[0] += 60
+    assert view(code, host)["sparks"] == []  # only recent ones are returned
+
+
+def test_store_keeps_only_the_last_thirty_sparks():
+    from app.models import Spark
+    from app.store import SPARKS_KEPT, MemoryStore
+
+    s = MemoryStore()
+    for i in range(SPARKS_KEPT + 5):
+        assert s.add_spark("ROOM01", Spark(player_id=f"p{i}", at=float(i)), 1.0)
+    kept = s.get_sparks("ROOM01", since=0)
+    assert len(kept) == SPARKS_KEPT and kept[0].player_id == "p5"

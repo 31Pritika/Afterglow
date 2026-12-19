@@ -240,6 +240,13 @@ class Award(BaseModel):
     player_ids: list[str]
 
 
+class Spark(BaseModel):
+    """A tap on the sky: rises from the player's lantern on every screen. Kept outside Room."""
+
+    id: str = Field(default_factory=lambda: secrets.token_hex(4))
+    player_id: str
+    at: float = Field(default_factory=time.time)
+
 
 class Room(BaseModel):
     """Backend-owned state machine. Stage data lives in the fields below the phase."""
@@ -342,6 +349,7 @@ class RoomView(BaseModel):
     entries: list[EntryView] | None = None
     reveal: RevealView | None = None
     sources: dict[str, Source] = Field(default_factory=dict)
+    sparks: list[Spark] = Field(default_factory=list, description="recent sky taps, oldest first")
 
 
 class PublicRoomView(BaseModel):

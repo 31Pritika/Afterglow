@@ -19,6 +19,7 @@ from app.models import (
     RevealView,
     Room,
     RoomView,
+    Spark,
     StageTitle,
     YouView,
 )
@@ -31,6 +32,8 @@ MAX_PLAYERS = 8
 MIN_PLAYERS_TO_START = 2
 NAME_MAX = 24
 SKIP_AFTER_SECONDS = 45  # the host may stop waiting for everyone after this long
+SPARK_GAP_SECONDS = 1.0  # one spark per second per player
+SPARK_SHOWN_SECONDS = 12  # how far back the view returns sparks
 PLAYABLE_STAGES = (gameplay.GATHER, gameplay.DECOY)  # Phase 6 adds twist and gift
 
 log = logging.getLogger("afterglow.rooms")
@@ -224,6 +227,16 @@ def continue_on(code: str, player_id: str | None, token: str | None) -> Room:
     return mutate(code, onward)
 
 
+def spark(code: str, player_id: str | None, token: str | None) -> Spark:
+    """A tap on the sky. Any phase; stored apart from the room so it never races a submit."""
+    room = get_room(code)
+    player = _require_player(room, player_id, token)
+    sent = Spark(player_id=player.id, at=time.time())
+    if not store.add_spark(room.code, sent, SPARK_GAP_SECONDS):
+        raise RoomError(429, "One spark at a time.")
+    return sent
+
+
 def _seconds_until_skip(room: Room) -> float:
     started = room.stage_started_at or room.created_at
     return max(0.0, SKIP_AFTER_SECONDS - (time.time() - started))
@@ -366,6 +379,7 @@ def player_view(room: Room, you: Player) -> RoomView:
         entries=_entries_view(room, you) if on_decoy and not revealed else None,
         reveal=_reveal_view(room) if revealed else None,
         sources=room.sources,
+        sparks=store.get_sparks(room.code, time.time() - SPARK_SHOWN_SECONDS),
     )
 
 
