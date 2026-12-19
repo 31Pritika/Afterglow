@@ -47,7 +47,7 @@ def submit(code, c, value):
 
 def started_room(names=("Asha", "Ravi", "Mira")):
     ctx = Context(occasion="New Year's Eve", group="family", participants=4, duration_minutes=40, remote=True)
-    package_id = client.post("/api/experiences", json={"context": ctx.model_dump()}).json()["id"]
+    package_id = client.post("/api/experiences", json={"context": ctx.model_dump(), "format": "story"}).json()["id"]
     host = client.post("/api/rooms", json={"package_id": package_id, "host_name": names[0]}).json()
     code = host["code"]
     players = {names[0]: host}

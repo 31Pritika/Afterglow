@@ -46,7 +46,7 @@ def test_no_follow_up_when_duration_given(ai_down):
 
 def test_experience_falls_back_and_is_saved(ai_down):
     ctx = Context(occasion="New Year's Eve", group="family", participants=4, duration_minutes=40, remote=True)
-    res = client.post("/api/experiences", json={"context": ctx.model_dump()})
+    res = client.post("/api/experiences", json={"context": ctx.model_dump(), "format": "story"})
     assert res.status_code == 200
     pkg = res.json()
     assert pkg["source"] == "fallback"

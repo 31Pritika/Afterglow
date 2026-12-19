@@ -20,7 +20,7 @@ def package_id(monkeypatch):
 
     monkeypatch.setattr(ai, "ask_structured", fail)
     ctx = Context(occasion="New Year's Eve", group="family", participants=4, duration_minutes=40, remote=True)
-    return client.post("/api/experiences", json={"context": ctx.model_dump()}).json()["id"]
+    return client.post("/api/experiences", json={"context": ctx.model_dump(), "format": "story"}).json()["id"]
 
 
 def open_room(package_id, host="Asha"):
