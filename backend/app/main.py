@@ -6,13 +6,15 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Request  # noqa: E4
 from fastapi.responses import JSONResponse  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from app import ai, engine, rooms  # noqa: E402
+from app import ai, engine, rooms, sorting_room  # noqa: E402
 from app.models import (  # noqa: E402
     Context,
     ExperiencePackage,
+    Format,
     FollowUp,
     PublicRoomView,
     RoomView,
+    SortFinaleView,
     Source,
     Spark,
 )
@@ -55,6 +57,7 @@ class ContextResponse(BaseModel):
 
 class ExperienceRequest(BaseModel):
     context: Context
+    format: Format = "sorting"  # every new experience is a Lantern Sorting; "story" is kept for tests
 
 
 @app.post("/api/context")
@@ -65,7 +68,7 @@ def read_context(body: ContextRequest) -> ContextResponse:
 
 @app.post("/api/experiences")
 def create_experience(body: ExperienceRequest) -> ExperiencePackage:
-    return store.save_package(engine.build_package(body.context))
+    return store.save_package(engine.build_package(body.context, body.format))
 
 
 @app.get("/api/experiences/{package_id}")
@@ -158,3 +161,59 @@ def continue_room(code: str, body: Credentials, background: BackgroundTasks) -> 
 @app.post("/api/rooms/{code}/spark")
 def spark(code: str, body: Credentials) -> Spark:
     return rooms.spark(code, body.player_id, body.token)
+
+
+# ——— The Lantern Sorting ———
+
+
+class AnswerRequest(Credentials):
+    question: int = Field(ge=0, le=20)
+    option: int = Field(ge=0, le=10)
+
+
+class OptionRequest(Credentials):
+    option: int = Field(ge=0, le=10)
+
+
+class PredictRequest(Credentials):
+    guesses: dict[str, int] = Field(default_factory=dict, max_length=8)
+
+
+class PromiseRequest(Credentials):
+    promise: int = Field(ge=0, le=10)
+    to: str = Field(min_length=1, max_length=40)
+
+
+@app.post("/api/rooms/{code}/answer")
+def answer(code: str, body: AnswerRequest, background: BackgroundTasks) -> RoomView:
+    room, step = sorting_room.answer(code, body.player_id, body.token, body.question, body.option)
+    if step is not None:  # this tap closed the questions: write the personal questions after replying
+        background.add_task(rooms.run_step, room.code, step)
+    return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
+
+
+@app.post("/api/rooms/{code}/personal")
+def personal(code: str, body: OptionRequest) -> RoomView:
+    room = sorting_room.answer_personal(code, body.player_id, body.token, body.option)
+    return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
+
+
+@app.post("/api/rooms/{code}/predict")
+def predict(code: str, body: PredictRequest, background: BackgroundTasks) -> RoomView:
+    room, step = sorting_room.predict(code, body.player_id, body.token, body.guesses)
+    if step is not None:
+        background.add_task(rooms.run_step, room.code, step)
+    return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
+
+
+@app.post("/api/rooms/{code}/promise")
+def make_promise(code: str, body: PromiseRequest, background: BackgroundTasks) -> RoomView:
+    room, step = sorting_room.promise(code, body.player_id, body.token, body.promise, body.to)
+    if step is not None:
+        background.add_task(rooms.run_step, room.code, step)
+    return rooms.view_for(room, body.player_id, body.token)  # type: ignore[return-value]
+
+
+@app.get("/api/rooms/{code}/keepsake")
+def get_keepsake(code: str) -> SortFinaleView:
+    return rooms.keepsake(code)

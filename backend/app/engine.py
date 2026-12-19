@@ -19,6 +19,7 @@ from app.models import (
     ExperienceDraft,
     ExperiencePackage,
     FollowUp,
+    Format,
     Role,
     Source,
     StagePlan,
@@ -299,10 +300,23 @@ def feasibility(draft: ExperienceDraft, context: Context) -> tuple[Experience, l
     return experience, checks, per_stage
 
 
-def build_package(context: Context) -> ExperiencePackage:
+def build_story_package(context: Context) -> ExperiencePackage:
+    """The original four-stage story format. Kept working, no longer offered to new experiences."""
     draft, source = generate_experience(context)
     experience, checks, per_stage = feasibility(draft, context)
     return ExperiencePackage(
-        experience=experience, context=context, checks=checks,
+        format="story", experience=experience, context=context, checks=checks,
         minutes_per_stage=per_stage, source=source,
+    )
+
+
+def build_package(context: Context, format: Format = "sorting") -> ExperiencePackage:
+    if format == "story":
+        return build_story_package(context)
+    from app import sorting  # sorting imports this module
+
+    set_, source = sorting.generate_sorting(context)
+    return ExperiencePackage(
+        format="sorting", sorting=set_, context=context, checks=sorting.sorting_checks(set_, context),
+        minutes_per_stage=max(1, (context.duration_minutes or DEFAULT_MINUTES) // 4), source=source,
     )

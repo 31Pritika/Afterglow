@@ -121,8 +121,8 @@ def join(code: str, name: str) -> Player:
             raise RoomError(409, "This room is full — eight is the most it holds.")
         if any(p.name.casefold() == cleaned.casefold() for p in room.players):
             raise RoomError(409, f"Someone called {cleaned} is already here. Try a nickname?")
-        roles = room.package.experience.roles
-        player = Player(name=cleaned, role_index=len(room.players) % len(roles))
+        roles = room.package.experience.roles if room.package.experience else []
+        player = Player(name=cleaned, role_index=len(room.players) % len(roles) if roles else 0)
         room.players.append(player)
         joined.append(player)
 
@@ -139,6 +139,9 @@ def start(code: str, player_id: str | None, token: str | None) -> Room:
             raise RoomError(409, "This celebration has already begun.")
         if len(room.players) < MIN_PLAYERS_TO_START:
             raise RoomError(409, "Wait for at least one more person to join.")
+        if room.package.format == "sorting":
+            sorting_room.begin(room)
+            return
         room.phase = "input"
         room.stage_index = 0
         room.stage_started_at = time.time()
@@ -208,6 +211,11 @@ def advance(code: str, player_id: str | None, token: str | None) -> tuple[Room, 
         player = _require_player(room, player_id, token)
         if not player.is_host:
             raise RoomError(403, "Only the host can move things along.")
+        if room.package.format == "sorting":
+            if _seconds_until_skip(room) > 0 and room.phase == "input":
+                raise RoomError(409, "Give everyone a little longer.")
+            sorting_room.skip(room, step)
+            return
         if room.phase != "input" or room.stage_index not in PLAYABLE_STAGES:
             raise RoomError(409, "There's nothing to wait for right now.")
         if not room.submissions.get(room.stage_index):
@@ -231,6 +239,9 @@ def continue_on(code: str, player_id: str | None, token: str | None) -> tuple[Ro
         player = _require_player(room, player_id, token)
         if not player.is_host:
             raise RoomError(403, "Only the host can continue.")
+        if room.package.format == "sorting":
+            sorting_room.next_reveal(room)
+            return
         if room.phase != "reveal" or room.stage_index >= gameplay.GIFT:
             raise RoomError(409, "We've already moved on.")
         room.stage_index += 1
@@ -289,6 +300,9 @@ def run_step(code: str, step: str) -> None:
     Only called by the one request that flipped the room to "thinking". Content always arrives
     (AI or fallback), and the final save checks the step is still due, so a stray repeat is a no-op.
     """
+    if step in ("personal", "readings", "identity"):
+        sorting_room.run_step(code, step)
+        return
     room = get_room(code)
     if not _due(room, step):
         return
@@ -355,7 +369,7 @@ def run_step(code: str, step: str) -> None:
 
 
 def public_view(room: Room) -> PublicRoomView:
-    x = room.package.experience
+    x = room.package
     return PublicRoomView(
         code=room.code,
         title=x.title,
@@ -501,4 +515,20 @@ def player_view(room: Room, you: Player) -> RoomView:
 
 def view_for(room: Room, player_id: str | None, token: str | None) -> RoomView | PublicRoomView:
     you = authenticate(room, player_id, token)
-    return player_view(room, you) if you else public_view(room)
+    if you is None:
+        return public_view(room)
+    if room.package.format == "sorting":
+        return sorting_room.player_view(room, you)
+    return player_view(room, you)
+
+
+def keepsake(code: str):
+    """The finished keepsake, public by room code so it can be shared. Sorting format only."""
+    room = get_room(code)
+    view = sorting_room.finale_view(room) if room.package.format == "sorting" else None
+    if view is None:
+        raise RoomError(404, "This keepsake isn't ready yet.")
+    return view
+
+
+from app import sorting_room  # noqa: E402  (sorting_room uses this module's helpers)
