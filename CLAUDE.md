@@ -51,11 +51,19 @@ backend-tested, but no longer offered to new experiences.
 - Windows dev machine (PowerShell). Venv at backend/.venv.
 
 ## Design direction
-Premium, cinematic, warm — "a lantern-lit winter night". Dark warm-ink background, ONE warm
-amber/ember accent, elegant serif display font + clean sans body, subtle film grain, restrained
-meaningful motion. Phone-first (players are on phones), then desktop.
-AVOID: generic AI purple gradients, glassmorphism, card grids everywhere, dashboard layouts,
-chatbot UIs, emoji-heavy UI, clutter. Every screen should feel like entering a world, not a form.
+"Day → Night". Outside a room it is daylight: warm off-white paper, near-black ink, one deep
+burnt-orange accent used rarely; editorial, left-aligned 12-column grid, hairline rules, numbered
+sections. Opening or joining a room dims the page to night (`Dusk`, ~1.2s) and the lanterns light
+one by one: near-black with a slight cool tint, the lanterns are the only light.
+One grotesk for everything (Hanken Grotesk, large tight headlines, normal-case small labels);
+Newsreader serif only for the keepsake headline. Colours are semantic (`bg fg fg-2 line accent`)
+and flip with `<html data-theme>` (`useTheme`). Buttons: solid ink rectangles (2–4px radius),
+hairline secondaries; choices are hairline rectangles that invert when chosen. The keepsake is a
+light printed card with the constellation as a dark inset (same for the PNG).
+Motion: 200–300ms fades; the dusk is the one big moment; respect prefers-reduced-motion.
+AVOID: glow/gradient backgrounds, glassmorphism, particles outside the room sky, italics,
+letter-spaced uppercase labels, pills, drop shadows, centred hero layouts, marketing copy,
+em-dash-heavy sentences, Inter/Geist/Satoshi/General Sans/Instrument/Cormorant/Playfair/Fraunces.
 
 ## Working rules
 - Commit small and often (after each working step), conventional messages
