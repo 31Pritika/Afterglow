@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { dusk } from '../../lib/sound'
 import { skyBus } from '../../sky/bus'
 import { RoomHorizon } from '../scene/DuskScene'
 
@@ -25,6 +26,7 @@ export default function Dusk({ ready, label, onDone }: { ready: boolean; label: 
 
   useEffect(() => {
     if (!ready) return
+    dusk()
     const timers = reduce
       ? [setTimeout(() => skyBus.emit({ type: 'ignite' }), 0), setTimeout(onDone, 400)]
       : [

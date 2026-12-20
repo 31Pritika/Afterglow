@@ -6,6 +6,7 @@ import Wordmark, { FRAME, GRID } from '../components/day/Wordmark'
 import { EMBER_BUTTON } from '../components/room/ui'
 import { DuskHero, LanternMark, StarMark, WavyRule } from '../components/scene/DuskScene'
 import { useTheme } from '../lib/theme'
+import SoundToggle from '../components/SoundToggle'
 
 const EXAMPLES = [
   {
@@ -65,9 +66,12 @@ export default function LandingPage() {
     <div className="min-h-[100svh] bg-bg text-fg">
       <header className={`${FRAME} flex items-center justify-between py-5 sm:py-7`}>
         <Wordmark />
-        <a href="#how" className="text-[0.88rem] text-fg-2 transition-colors duration-200 hover:text-fg">
-          How it works
-        </a>
+        <div className="flex items-center gap-5">
+          <a href="#how" className="text-[0.88rem] text-fg-2 transition-colors duration-200 hover:text-fg">
+            How it works
+          </a>
+          <SoundToggle />
+        </div>
       </header>
 
       <main>

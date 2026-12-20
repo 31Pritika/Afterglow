@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sendSpark, type Creds, type PublicRoomView, type RoomView } from '../lib/api'
 import { RoomHorizon } from '../components/scene/DuskScene'
+import { bell, chime, twinkle } from '../lib/sound'
 import { skyBus } from './bus'
 import { deriveSky, diffSky, EMPTY_SKY, isEmptySky, type SkyScene } from './model'
 import { SkyRenderer } from './renderer'
@@ -35,9 +36,17 @@ export default function LanternSky({ view, creds, hidden = false }: Props) {
     onMotion()
     motion.addEventListener('change', onMotion)
     const off = skyBus.on((e) => renderer.handle(e))
+    // Each lantern has its own note (its seat, in join order).
+    const seat = (id: string) => sceneRef.current.lanterns.find((l) => l.id === id)?.order ?? 0
+    const offSound = skyBus.on((e) => {
+      if (e.type === 'rise') chime(seat(e.id))
+      else if (e.type === 'burst') bell(seat(e.id))
+      else if (e.type === 'spark') twinkle()
+    })
     document.fonts?.ready.then(() => renderer.setReduced(motion.matches)) // redraw names in the real font
     return () => {
       off()
+      offSound()
       ro.disconnect()
       motion.removeEventListener('change', onMotion)
       renderer.destroy()

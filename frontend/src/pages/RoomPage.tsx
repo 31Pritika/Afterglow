@@ -35,7 +35,9 @@ import {
   type Creds,
 } from '../lib/api'
 import { loadCreds, markRoleSeen, roleSeen, saveCreds } from '../lib/identity'
+import { setRoomAmbience } from '../lib/sound'
 import { useTheme } from '../lib/theme'
+import SoundToggle from '../components/SoundToggle'
 
 export default function RoomPage() {
   const code = (useParams().code ?? '').toUpperCase()
@@ -55,6 +57,10 @@ export default function RoomPage() {
   const inside = view?.kind === 'player'
   const night = !missing && (inside || (view === null && creds !== null) || dusk)
   useTheme(night ? 'night' : 'day')
+  useEffect(() => {
+    setRoomAmbience(inside)
+    return () => setRoomAmbience(false)
+  }, [inside])
 
   const onJoined = (c: Creds) => {
     saveCreds(code, c)
@@ -137,9 +143,12 @@ export default function RoomPage() {
       <div className={`relative z-10 min-h-[100svh] ${night ? '' : 'bg-bg'}`}>
         <header className={`${FRAME} flex items-center justify-between py-5 sm:py-7`}>
           <Wordmark />
-          {inside && view.phase !== 'lobby' && (
-            <span className="text-[0.82rem] text-fg-2 [font-variant-numeric:tabular-nums]">Room {code}</span>
-          )}
+          <div className="flex items-center gap-4">
+            {inside && view.phase !== 'lobby' && (
+              <span className="text-[0.82rem] text-fg-2 [font-variant-numeric:tabular-nums]">Room {code}</span>
+            )}
+            <SoundToggle ambience={inside} />
+          </div>
         </header>
         <motion.main
           className={`${FRAME} ${night ? '' : 'border-t border-line'}`}
