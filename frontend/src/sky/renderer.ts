@@ -274,7 +274,7 @@ export class SkyRenderer {
   // ——— Layout ———
 
   private horizonY() {
-    return this.H - Math.max(72, this.H * 0.1)
+    return this.H - Math.max(96, this.H * 0.115) // just above the rooftops
   }
 
   private layout() {
@@ -520,7 +520,7 @@ export class SkyRenderer {
       // high in the sky a name drifts behind the words, so it quiets down
       const high = clamp01((this.horizonY() - l.y) / (this.H * 0.2))
       ctx.globalAlpha = l.alpha * (l.you ? 0.85 : 0.55) * (1 - high * 0.45)
-      ctx.fillStyle = '#efe4d2'
+      ctx.fillStyle = '#fbf3e8'
       ctx.font = '500 10px "Hanken Grotesk", system-ui, sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
@@ -653,7 +653,7 @@ export class SkyRenderer {
     const shown = this.reduced ? 1 : smooth(2, 4, t - this.constellationAt)
     if (!shown) return
     ctx.globalAlpha = 0.2 * shown
-    ctx.strokeStyle = '#efe4d2'
+    ctx.strokeStyle = '#fbf3e8'
     ctx.lineWidth = 0.7
     ctx.beginPath()
     ls.forEach((l, i) => {
@@ -731,7 +731,7 @@ export class SkyRenderer {
       const x = rand() * W
       const r = 0.35 + rand() * 0.75
       c.globalAlpha = (0.12 + rand() * 0.45) * (1 - y / (H * 0.8))
-      c.fillStyle = rand() > 0.8 ? '#f6dcb0' : '#efe4d2'
+      c.fillStyle = rand() > 0.8 ? '#f5c56b' : '#fbf3e8'
       c.beginPath()
       c.arc(x, y, r, 0, TAU)
       c.fill()

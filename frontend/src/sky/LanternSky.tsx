@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sendSpark, type Creds, type PublicRoomView, type RoomView } from '../lib/api'
+import { RoomHorizon } from '../components/scene/DuskScene'
 import { skyBus } from './bus'
 import { deriveSky, diffSky, EMPTY_SKY, isEmptySky, type SkyScene } from './model'
 import { SkyRenderer } from './renderer'
@@ -90,12 +91,11 @@ export default function LanternSky({ view, creds, hidden = false }: Props) {
 
   return (
     <>
-      <canvas
-        ref={canvasRef}
-        data-testid="sky"
-        aria-hidden
-        className={`pointer-events-none fixed inset-0 z-0 h-full w-full bg-night ${hidden ? 'opacity-0' : ''}`}
-      />
+      {/* night sky, the rooftops along its bottom, then the lanterns in front of them */}
+      <div aria-hidden className={`pointer-events-none fixed inset-0 z-0 bg-night ${hidden ? 'opacity-0' : ''}`}>
+        <RoomHorizon />
+        <canvas ref={canvasRef} data-testid="sky" className="absolute inset-0 h-full w-full" />
+      </div>
       <SkyCaption scene={scene} />
     </>
   )

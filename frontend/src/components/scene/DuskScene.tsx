@@ -160,9 +160,9 @@ export function RoomHorizon({ lit, className = '' }: { lit?: number; className?:
       aria-hidden
       className={`pointer-events-none absolute inset-x-0 bottom-0 h-[104px] w-full sm:h-[124px] ${className}`}
     >
-      <rect x={0} y={50} width={1600} height={30} fill="#2f2445" />
-      <rect x={0} y={78} width={1600} height={26} fill="#4b2a4a" />
-      <rect x={0} y={102} width={1600} height={28} fill="#d98c8f" />
+      <rect x={0} y={26} width={1600} height={26} fill="#2f2445" />
+      <rect x={0} y={50} width={1600} height={24} fill="#4b2a4a" />
+      <rect x={0} y={72} width={1600} height={58} fill="#d98c8f" />
       {[0, 1, 2, 3].map((i) => (
         <Row key={i} tones={tones} lit={lit === undefined ? undefined : Math.max(0, lit - i * 2)} mirror={i % 2 === 1} x={i * 400} y={130} />
       ))}

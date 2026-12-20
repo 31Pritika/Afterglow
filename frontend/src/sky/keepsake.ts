@@ -24,7 +24,7 @@ export function paintKeepsakeSky(canvas: HTMLCanvasElement, lanterns: KeepsakeLa
   const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
   for (let i = 0; i < Math.round((W * H) / 1800); i++) {
     ctx.globalAlpha = 0.12 + rand() * 0.4
-    ctx.fillStyle = rand() > 0.8 ? '#f6dcb0' : '#efe4d2'
+    ctx.fillStyle = rand() > 0.8 ? '#f5c56b' : '#fbf3e8'
     ctx.beginPath()
     ctx.arc(rand() * W, rand() * H, 0.3 + rand() * 0.7, 0, Math.PI * 2)
     ctx.fill()
@@ -43,7 +43,7 @@ export function paintKeepsakeSky(canvas: HTMLCanvasElement, lanterns: KeepsakeLa
   // the shape they make together
   if (points.length > 1) {
     ctx.globalAlpha = 0.22
-    ctx.strokeStyle = '#efe4d2'
+    ctx.strokeStyle = '#fbf3e8'
     ctx.lineWidth = 0.6
     ctx.beginPath()
     points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
