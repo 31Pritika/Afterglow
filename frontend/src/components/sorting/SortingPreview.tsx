@@ -1,113 +1,112 @@
-import { motion, useReducedMotion, type Variants } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
+import type { ReactNode } from 'react'
 import type { ExperiencePackage } from '../../lib/api'
+import { GRID } from '../day/Wordmark'
 import OfflineLabel from '../OfflineLabel'
 import OpenRoom from '../OpenRoom'
 import { EASE } from '../room/ui'
 
-const NUMERALS = ['I', 'II', 'III', 'IV', 'V']
-
-/** The Lantern Sorting, revealed on /create: the lanterns, how the evening runs, then the room. */
+/** The Lantern Sorting, revealed on /create: the host, the lanterns, how the evening runs, then the room. */
 export default function SortingPreview({ pkg }: { pkg: ExperiencePackage }) {
   const reduce = useReducedMotion()
   const x = pkg.sorting!
   const [hostName, ...hostRest] = x.host_name.split(/,\s*|\s+[—–-]\s+/)
   const hostFlavour = hostRest.join(', ')
 
-  const opening: Variants = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0.05 : 0.45, delayChildren: 0.3 } } }
-  const rise: Variants = {
-    hidden: { opacity: 0, y: reduce ? 0 : 18, filter: reduce ? 'none' : 'blur(6px)' },
-    show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: reduce ? 0.3 : 1.4, ease: EASE } },
-  }
-  const inView = {
-    initial: { opacity: 0, y: reduce ? 0 : 14 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, margin: '-10%' },
-    transition: { duration: 1, ease: EASE },
-  }
+  const rise = (i: number) => ({
+    initial: { opacity: 0, y: reduce ? 0 : 8 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.3, ease: EASE, delay: reduce ? 0 : 0.1 + i * 0.08 },
+  })
   const evening = [
-    { label: 'FOUR TAPS', title: 'Four questions', line: 'About your year and your people. Tap, don’t type.' },
-    { label: 'JUST FOR YOU', title: 'One question of your own', line: 'Written from your answers, for you alone.' },
-    { label: 'HOW WELL DO YOU KNOW EACH OTHER?', title: 'Guess their lanterns', line: 'Then see who saw it coming.' },
-    { label: 'THE SORTING', title: 'Say it out loud', line: 'One lantern at a time, each with a question for the call.' },
-    { label: 'KEEP THE GLOW', title: 'One small promise', line: 'For one person, after tonight.' },
+    { title: 'Four questions', line: 'About your year and your people. Tap, don’t type.' },
+    { title: 'One question of your own', line: 'Written from your answers, for you alone.' },
+    { title: 'Guess their lanterns', line: 'How well do you know each other? Then see who saw it coming.' },
+    { title: 'Say it out loud', line: 'One lantern at a time, each with a question for the call.' },
+    { title: 'One small promise', line: 'For one person, after tonight.' },
   ]
 
   return (
-    <motion.article data-testid="reveal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }}>
-      <motion.header variants={opening} initial="hidden" animate="show" className="flex min-h-[88svh] flex-col justify-center pb-16 pt-10">
-        <motion.div variants={rise} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="text-[0.68rem] tracking-[0.42em] text-parchment/50">AFTERGLOW PRESENTS</span>
+    <motion.article data-testid="reveal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+      <header className="flex min-h-[78svh] flex-col justify-end pb-14 pt-12">
+        <motion.div {...rise(0)} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span className="text-[0.88rem] text-fg-2">Written for your evening</span>
           {pkg.source === 'fallback' && <OfflineLabel />}
         </motion.div>
-        <motion.h1 variants={rise} className="mt-7 font-display text-[clamp(3rem,12vw,6.2rem)] font-light leading-[0.98] tracking-[-0.015em] text-parchment">
+        <motion.h1 {...rise(1)} className="headline mt-5 max-w-[14ch] text-[clamp(3.2rem,12vw,8.5rem)]">
           {x.title}
         </motion.h1>
-        <motion.p variants={rise} className="mt-6 max-w-[34rem] font-display text-[1.35rem] font-light italic leading-snug text-ember-glow/85 sm:text-[1.6rem]">
-          {x.tagline}
-        </motion.p>
-        <motion.div variants={rise} className="mt-10 h-px w-16 bg-ember/70" />
-        <motion.p variants={rise} className="mt-8 max-w-[36rem] text-[1rem] leading-relaxed text-parchment/80 sm:text-[1.05rem]">
-          {x.premise}
-        </motion.p>
-      </motion.header>
+        <div className={`${GRID} mt-10 gap-y-6`}>
+          <motion.p {...rise(2)} className="col-span-4 text-[1.35rem] font-medium leading-[1.2] tracking-[-0.02em] md:col-span-5">
+            {x.tagline}
+          </motion.p>
+          <motion.p {...rise(3)} className="col-span-4 max-w-[34rem] text-[1rem] leading-[1.6] text-fg-2 md:col-span-6 md:col-start-7">
+            {x.premise}
+          </motion.p>
+        </div>
+      </header>
 
-      <motion.section {...inView} className="border-t border-parchment/10 py-16">
-        <p className="text-[0.68rem] tracking-[0.42em] text-parchment/45">YOUR HOST TONIGHT</p>
-        <p data-testid="host" className="mt-5 font-display text-[2.1rem] font-light leading-tight text-parchment sm:text-[2.6rem]">
+      <Row label="Your host">
+        <p data-testid="host" className="text-[clamp(1.8rem,4vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">
           {hostName}
         </p>
-        {hostFlavour && <p className="mt-2 font-display text-lg italic text-parchment-dim sm:text-xl">{hostFlavour}</p>}
-      </motion.section>
+        {hostFlavour && <p className="mt-2 text-[1rem] text-fg-2">{hostFlavour}</p>}
+      </Row>
 
-      <motion.section {...inView} className="border-t border-parchment/10 py-16">
-        <p className="text-[0.68rem] tracking-[0.42em] text-parchment/45">THE FOUR LANTERNS</p>
-        <ul className="mt-8 space-y-6">
-          {x.types.map((t) => {
-            const hex = t.hex
-            return (
-              <li key={t.name} data-testid="lantern-type" className="grid grid-cols-[1.4rem_1fr] items-baseline gap-x-3">
-                <span aria-hidden className="h-2.5 w-2.5 translate-y-[-0.1rem] rounded-full" style={{ background: hex, boxShadow: `0 0 14px 3px ${hex}` }} />
-                <span>
-                  <span className="block font-display text-[1.5rem] leading-tight" style={{ color: hex }}>
-                    {t.name}
-                  </span>
-                  <span className="mt-1 block text-[0.92rem] leading-relaxed text-parchment-dim">{t.essence}</span>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </motion.section>
-
-      <section className="border-t border-parchment/10 py-16">
-        <motion.p {...inView} className="text-[0.68rem] tracking-[0.42em] text-parchment/45">
-          THE EVENING
-        </motion.p>
-        <ol className="relative mt-10">
-          <span aria-hidden className="absolute bottom-6 left-[1.05rem] top-3 w-px bg-linear-to-b from-ember/70 via-ember/35 to-ember/10" />
-          {evening.map((s, i) => (
-            <motion.li key={s.title} data-testid="stage" {...inView} className="relative pb-10 pl-14 last:pb-8">
-              <span className="absolute left-0 top-0 flex h-[2.1rem] w-[2.1rem] items-center justify-center rounded-full border border-ember/60 bg-ink font-display text-[0.95rem] italic text-ember-glow">
-                {NUMERALS[i]}
+      <Row label="The four lanterns">
+        <ul className="grid gap-x-6 sm:grid-cols-2">
+          {x.types.map((t) => (
+            <li key={t.name} data-testid="lantern-type" className="flex gap-4 border-t border-line py-4">
+              <span aria-hidden className="mt-1.5 h-3 w-3 shrink-0 rounded-[1px]" style={{ background: t.hex }} />
+              <span>
+                <span className="block text-[1.25rem] font-medium leading-tight tracking-[-0.02em]">{t.name}</span>
+                <span className="mt-1 block text-[0.95rem] leading-[1.5] text-fg-2">{t.essence}</span>
               </span>
-              <p className="pt-1 text-[0.68rem] tracking-[0.32em] text-parchment/40">{s.label}</p>
-              <h3 className="mt-2 font-display text-[1.65rem] leading-tight text-parchment sm:text-[1.9rem]">{s.title}</h3>
-              <p className="mt-2 max-w-[34rem] text-[0.92rem] leading-relaxed text-parchment-dim">{s.line}</p>
-            </motion.li>
+            </li>
           ))}
-          <motion.li {...inView} className="relative pl-14">
-            <span className="absolute left-[0.55rem] top-1.5 h-4 w-4 rounded-full bg-ember shadow-[0_0_18px_4px_rgba(232,147,58,0.55)]" />
-            <p className="text-[0.68rem] tracking-[0.32em] text-parchment/40">THE FINALE</p>
-            <h3 className="mt-2 font-display text-[1.75rem] italic leading-tight text-ember-glow sm:text-[2rem]">{x.keepsake_name}</h3>
-            <p className="mt-2 text-[0.92rem] text-parchment-dim">Who you are together, and every promise. Yours to keep.</p>
-          </motion.li>
+        </ul>
+      </Row>
+
+      <Row label="The evening">
+        <ol>
+          {evening.map((s, i) => (
+            <li key={s.title} data-testid="stage" className="grid grid-cols-[3rem_1fr] border-t border-line py-4 sm:grid-cols-[4rem_1fr_1.4fr] sm:gap-x-6">
+              <span className="text-[0.9rem] text-accent [font-variant-numeric:tabular-nums]">{String(i + 1).padStart(2, '0')}</span>
+              <span className="text-[1.2rem] font-medium leading-tight tracking-[-0.02em]">{s.title}</span>
+              <span className="col-start-2 mt-1 text-[0.95rem] leading-[1.5] text-fg-2 sm:col-start-3 sm:mt-0">{s.line}</span>
+            </li>
+          ))}
+          <li className="grid grid-cols-[3rem_1fr] border-y border-line py-4 sm:grid-cols-[4rem_1fr_1.4fr] sm:gap-x-6">
+            <span className="text-[0.9rem] text-fg-2">End</span>
+            <span className="text-[1.2rem] font-medium leading-tight tracking-[-0.02em]">{x.keepsake_name}</span>
+            <span className="col-start-2 mt-1 text-[0.95rem] leading-[1.5] text-fg-2 sm:col-start-3 sm:mt-0">
+              Who you are together, and every promise. Yours to keep.
+            </span>
+          </li>
         </ol>
-        <motion.p {...inView} data-testid="checks" className="mt-12 text-[0.8rem] tracking-wide text-parchment/50">
+        <p data-testid="checks" className="mt-5 text-[0.85rem] text-fg-2">
           {pkg.checks.map((c) => c.label).join('  ·  ')}
-        </motion.p>
-      </section>
+        </p>
+      </Row>
 
       <OpenRoom packageId={pkg.id} />
     </motion.article>
+  )
+}
+
+/** A section: a small label in the left columns, content in the rest, a hairline above. */
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: reduce ? 0 : 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-10%' }}
+      transition={{ duration: 0.3, ease: EASE }}
+      className={`${GRID} gap-y-5 border-t border-line py-10 sm:py-14`}
+    >
+      <h2 className="col-span-4 text-[0.88rem] text-fg-2 md:col-span-3">{label}</h2>
+      <div className="col-span-4 md:col-span-9">{children}</div>
+    </motion.section>
   )
 }

@@ -1,11 +1,13 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import Atmosphere from '../components/Atmosphere'
+import Wordmark, { FRAME } from '../components/day/Wordmark'
+import { EMBER_BUTTON, QUIET_BUTTON } from '../components/room/ui'
 import ExperienceReveal from '../components/ExperienceReveal'
 import SortingPreview from '../components/sorting/SortingPreview'
 import OfflineLabel from '../components/OfflineLabel'
 import WritingScene from '../components/WritingScene'
+import { useTheme } from '../lib/theme'
 import {
   createExperience,
   parseMinutes,
@@ -50,16 +52,17 @@ function chipsFor(c: Context): string[] {
 /** The lines shown while the experience itself is being written on /create. */
 function creationLines(c: Context) {
   return [
-    'Lighting the lanterns…',
-    `Listening for what ${c.occasion} means to your ${c.group}…`,
-    c.remote ? 'Drawing one thread between every city…' : 'Pulling the chairs a little closer…',
-    'Choosing a voice for your host…',
-    'Mixing four lantern colours…',
-    'Asking the questions worth talking about…',
+    'Lighting the lanterns',
+    `Listening for what ${c.occasion} means to your ${c.group}`,
+    c.remote ? 'Drawing one thread between every city' : 'Pulling the chairs a little closer',
+    'Choosing a voice for your host',
+    'Mixing four lantern colours',
+    'Asking the questions worth talking about',
   ]
 }
 
 export default function CreatePage() {
+  useTheme('day')
   const reduce = useReducedMotion()
   const prompt = (useLocation().state as { prompt?: string } | null)?.prompt
   const [phase, setPhase] = useState<Phase>({ name: 'reading' })
@@ -113,88 +116,69 @@ export default function CreatePage() {
   const showPrompt = phase.name === 'reading' || phase.name === 'understood' || phase.name === 'error'
 
   return (
-    <>
-      <Atmosphere embers={8} />
-      <main className="relative z-10 mx-auto min-h-[100svh] w-full max-w-[42rem] px-6 sm:px-8 lg:max-w-[48rem]">
-        <nav className="flex items-center justify-between pt-6 sm:pt-8">
-          <Link to="/" className="flex items-center gap-3" aria-label="AFTERGLOW home">
-            <span className="h-1.5 w-1.5 rounded-full bg-ember shadow-[0_0_12px_2px_rgba(232,147,58,0.7)]" />
-            <span className="text-[0.72rem] font-medium tracking-[0.42em] text-parchment/85">AFTERGLOW</span>
+    <div className="min-h-[100svh] bg-bg text-fg">
+      <header className={`${FRAME} flex items-center justify-between py-5 sm:py-7`}>
+        <Wordmark />
+        {showPrompt && (
+          <Link to="/" className="text-[0.88rem] text-fg-2 transition-colors duration-200 hover:text-fg">
+            Start over
           </Link>
-          {showPrompt && (
-            <Link to="/" className="text-[0.8rem] text-parchment/45 transition-colors hover:text-parchment">
-              Start over
-            </Link>
-          )}
-        </nav>
-
+        )}
+      </header>
+      <main className={`${FRAME} border-t border-line`}>
         <AnimatePresence mode="wait">
           {showPrompt && (
             <motion.section
               key="intake"
-              exit={{ opacity: 0, y: reduce ? 0 : -10, transition: { duration: 0.6 } }}
-              className="flex min-h-[calc(100svh-5rem)] flex-col justify-center pb-20"
+              exit={{ opacity: 0, transition: { duration: 0.25 } }}
+              className="flex min-h-[calc(100svh-6rem)] flex-col justify-center pb-20 pt-10 md:w-3/4 lg:w-2/3"
             >
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1 }}
-                className="text-[0.68rem] tracking-[0.42em] text-parchment/45"
-              >
-                YOUR MOMENT
-              </motion.p>
+              <p className="text-[0.88rem] text-fg-2">Your evening</p>
               <motion.blockquote
                 data-testid="create-prompt"
-                initial={{ opacity: 0, y: reduce ? 0 : 14 }}
+                initial={{ opacity: 0, y: reduce ? 0 : 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 1, ease: EASE }}
-                className="mt-6 border-l border-ember/60 pl-5 font-display text-[1.7rem] font-light italic leading-snug text-parchment sm:text-[2.1rem]"
+                transition={{ duration: 0.3, ease: EASE }}
+                className="mt-4 text-[clamp(1.9rem,5.4vw,3.2rem)] font-medium leading-[1.08] tracking-[-0.035em] text-fg"
               >
                 {prompt}
               </motion.blockquote>
 
-              <div className="mt-10 min-h-[12rem]">
+              <div className="mt-12 min-h-[12rem] border-t border-line pt-6">
                 <AnimatePresence mode="wait">
                   {phase.name === 'reading' && (
                     <motion.p
                       key="reading"
                       data-testid="reading"
                       initial={{ opacity: 0 }}
-                      animate={{ opacity: reduce ? 0.7 : [0.35, 0.85, 0.35] }}
-                      exit={{ opacity: 0, transition: { duration: 0.4 } }}
-                      transition={reduce ? { duration: 0.6 } : { duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-                      className="font-display text-xl italic text-ember-glow/80"
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                      transition={{ duration: 0.3 }}
+                      className="flex items-center gap-3 text-[1rem] text-fg-2"
                     >
-                      Reading your evening…
+                      <Dots />
+                      Reading your evening
                     </motion.p>
                   )}
 
                   {phase.name === 'understood' && understood && (
-                    <motion.div
-                      key="understood"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.8 }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <p className="text-[0.68rem] tracking-[0.32em] text-parchment/40">WHAT I HEARD</p>
+                    <motion.div key="understood" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <p className="text-[0.88rem] text-fg-2">What I heard</p>
                         {understood.source === 'fallback' && <OfflineLabel />}
                       </div>
-                      <ul data-testid="understood" className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-2">
+                      <ul data-testid="understood" className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[1.2rem] tracking-[-0.01em] text-fg sm:text-[1.35rem]">
                         {chipsFor(understood.context).map((chip, i, arr) => (
                           <motion.li
                             key={chip}
-                            layout
-                            initial={{ opacity: 0, y: reduce ? 0 : 6 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.7, delay: reduce ? 0 : i * 0.12, ease: EASE }}
-                            className="flex items-center gap-1"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.25, delay: reduce ? 0 : i * 0.06 }}
+                            className="whitespace-nowrap"
                           >
-                            <span className="whitespace-nowrap rounded-full border border-parchment/12 bg-parchment/[0.03] px-3 py-1 text-[0.85rem] text-parchment/80">
-                              {chip}
-                            </span>
-                            {/* trailing dot, so a wrapped line never starts with one */}
-                            {i < arr.length - 1 && <span aria-hidden className="px-1 text-ember/60">·</span>}
+                            {chip}
+                            {/* trailing slash, so a wrapped line never starts with one */}
+                            {i < arr.length - 1 && <span aria-hidden className="pl-2 text-fg/25">/</span>}
                           </motion.li>
                         ))}
                       </ul>
@@ -204,43 +188,41 @@ export default function CreatePage() {
                           <motion.div
                             key="followup"
                             data-testid="follow-up"
-                            initial={{ opacity: 0, y: reduce ? 0 : 10 }}
+                            initial={{ opacity: 0, y: reduce ? 0 : 8 }}
                             animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, transition: { duration: 0.35 } }}
-                            transition={{ duration: 0.9, delay: reduce ? 0 : 0.6, ease: EASE }}
-                            className="mt-10"
+                            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                            transition={{ duration: 0.3, delay: reduce ? 0 : 0.3, ease: EASE }}
+                            className="mt-12"
                           >
-                            <p className="font-display text-[1.5rem] font-light leading-snug text-parchment sm:text-[1.7rem]">
+                            <p className="text-[1.5rem] font-medium leading-[1.15] tracking-[-0.025em] text-fg sm:text-[1.75rem]">
                               {followUp.question}
                             </p>
-                            <div className="mt-4 flex flex-wrap gap-2.5">
+                            <ul className="mt-5 max-w-[28rem] border-t border-line">
                               {followUp.options.map((o) => (
-                                <button
-                                  key={o}
-                                  type="button"
-                                  onClick={() => answer(o)}
-                                  className="rounded-full border border-parchment/15 px-5 py-2 text-[0.88rem] text-parchment/75 transition-colors duration-300 hover:border-ember/60 hover:text-parchment focus-visible:border-ember focus-visible:outline-none active:bg-ember/10"
-                                >
-                                  {o}
-                                </button>
+                                <li key={o} className="border-b border-line">
+                                  <button
+                                    type="button"
+                                    onClick={() => answer(o)}
+                                    className="group flex w-full items-center justify-between py-3.5 text-left text-[1.02rem] text-fg transition-colors duration-200 hover:text-accent focus-visible:text-accent focus-visible:outline-none"
+                                  >
+                                    {o}
+                                    <span aria-hidden className="text-fg-2 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-accent">→</span>
+                                  </button>
+                                </li>
                               ))}
-                            </div>
+                            </ul>
                           </motion.div>
                         ) : (
                           <motion.div
                             key="write"
-                            initial={{ opacity: 0, y: reduce ? 0 : 10 }}
+                            initial={{ opacity: 0, y: reduce ? 0 : 8 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.9, delay: reduce ? 0 : 0.4, ease: EASE }}
-                            className="mt-10"
+                            transition={{ duration: 0.3, delay: reduce ? 0 : 0.25, ease: EASE }}
+                            className="mt-12"
                           >
-                            <button
-                              type="button"
-                              onClick={write}
-                              className="group inline-flex items-center gap-3 rounded-full border border-ember bg-ember px-7 py-3.5 text-[0.95rem] font-medium text-ink shadow-[0_8px_40px_-8px_rgba(232,147,58,0.6)] transition-all duration-700 ease-glow hover:border-ember-glow hover:bg-ember-glow hover:shadow-[0_10px_50px_-6px_rgba(232,147,58,0.8)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember-glow"
-                            >
+                            <button type="button" onClick={write} className={EMBER_BUTTON}>
                               Write our experience
-                              <span aria-hidden className="transition-transform duration-500 ease-glow group-hover:translate-x-1">→</span>
+                              <span aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
                             </button>
                           </motion.div>
                         )}
@@ -250,12 +232,8 @@ export default function CreatePage() {
 
                   {phase.name === 'error' && (
                     <motion.div key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alert">
-                      <p className="font-display text-xl italic text-parchment/80">{phase.message}</p>
-                      <button
-                        type="button"
-                        onClick={phase.retry === 'read' ? read : write}
-                        className="mt-4 text-sm text-ember-glow/80 underline decoration-ember/40 underline-offset-4 hover:text-ember-glow"
-                      >
+                      <p className="text-[1.15rem] text-fg">{phase.message}</p>
+                      <button type="button" onClick={phase.retry === 'read' ? read : write} className={`${QUIET_BUTTON} mt-5`}>
                         Try again
                       </button>
                     </motion.div>
@@ -275,6 +253,23 @@ export default function CreatePage() {
             ))}
         </AnimatePresence>
       </main>
-    </>
+    </div>
+  )
+}
+
+/** Three quiet dots, filling in turn: the only "loading" mark on daylight pages. */
+function Dots() {
+  const reduce = useReducedMotion()
+  return (
+    <span aria-hidden className="flex gap-1">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="h-1.5 w-1.5 rounded-full bg-fg"
+          animate={reduce ? { opacity: 0.5 } : { opacity: [0.15, 0.8, 0.15] }}
+          transition={reduce ? undefined : { duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
+        />
+      ))}
+    </span>
   )
 }

@@ -19,18 +19,18 @@ export default function ExperienceReveal({ pkg }: { pkg: ExperiencePackage }) {
     show: { transition: { staggerChildren: reduce ? 0.05 : 0.45, delayChildren: 0.3 } },
   }
   const rise: Variants = {
-    hidden: { opacity: 0, y: reduce ? 0 : 18, filter: reduce ? 'none' : 'blur(6px)' },
-    show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: reduce ? 0.3 : 1.4, ease: EASE } },
+    hidden: { opacity: 0, y: reduce ? 0 : 18, filter: reduce ? 'none' : 'none' },
+    show: { opacity: 1, y: 0, filter: 'none', transition: { duration: reduce ? 0.3 : 0.3, ease: EASE } },
   }
   const inView = {
     initial: { opacity: 0, y: reduce ? 0 : 14 },
     whileInView: { opacity: 1, y: 0 },
     viewport: { once: true, margin: '-10%' },
-    transition: { duration: 1, ease: EASE },
+    transition: { duration: 0.3, ease: EASE },
   }
 
   return (
-    <motion.article data-testid="reveal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }}>
+    <motion.article data-testid="reveal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
       {/* ——— Opening titles ——— */}
       <motion.header
         variants={opening}
@@ -39,49 +39,49 @@ export default function ExperienceReveal({ pkg }: { pkg: ExperiencePackage }) {
         className="flex min-h-[88svh] flex-col justify-center pb-16 pt-10"
       >
         <motion.div variants={rise} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="text-[0.68rem] tracking-[0.42em] text-parchment/50">AFTERGLOW PRESENTS</span>
+          <span className="text-[0.82rem] text-fg-2">Afterglow presents</span>
           {pkg.source === 'fallback' && <OfflineLabel />}
         </motion.div>
         <motion.h1
           variants={rise}
-          className="mt-7 font-display text-[clamp(3rem,12vw,6.2rem)] font-light leading-[0.98] tracking-[-0.015em] text-parchment"
+          className="mt-7 text-[clamp(3rem,12vw,6.2rem)] leading-[0.98] tracking-[-0.015em] text-fg"
         >
           {x.title}
         </motion.h1>
         <motion.p
           variants={rise}
-          className="mt-6 max-w-[34rem] font-display text-[1.35rem] italic font-light leading-snug text-ember-glow/85 sm:text-[1.6rem]"
+          className="mt-6 max-w-[34rem] text-[1.35rem] leading-snug text-accent/85 sm:text-[1.6rem]"
         >
           {x.tagline}
         </motion.p>
-        <motion.div variants={rise} className="mt-10 h-px w-16 bg-ember/70" />
-        <motion.p variants={rise} className="mt-8 max-w-[36rem] text-[1rem] leading-relaxed text-parchment/80 sm:text-[1.05rem]">
+        <motion.div variants={rise} className="mt-10 h-px w-16 bg-accent/70" />
+        <motion.p variants={rise} className="mt-8 max-w-[36rem] text-[1rem] leading-relaxed text-fg/80 sm:text-[1.05rem]">
           {x.premise}
         </motion.p>
       </motion.header>
 
       {/* ——— The host ——— */}
-      <motion.section {...inView} className="border-t border-parchment/10 py-16">
-        <p className="text-[0.68rem] tracking-[0.42em] text-parchment/45">YOUR HOST TONIGHT</p>
-        <p data-testid="host" className="mt-5 font-display text-[2.1rem] font-light leading-tight text-parchment sm:text-[2.6rem]">
+      <motion.section {...inView} className="border-t border-line py-16">
+        <p className="text-[0.82rem] text-fg-2">Your host tonight</p>
+        <p data-testid="host" className="mt-5 text-[2.1rem] leading-tight text-fg sm:text-[2.6rem]">
           {hostName}
         </p>
         {hostFlavour && (
-          <p className="mt-2 font-display text-lg italic text-parchment-dim sm:text-xl">{hostFlavour}</p>
+          <p className="mt-2 text-lg text-fg-2 sm:text-xl">{hostFlavour}</p>
         )}
-        <p className="mt-6 max-w-[34rem] text-[0.95rem] leading-relaxed text-parchment-dim">{x.objective}</p>
+        <p className="mt-6 max-w-[34rem] text-[0.95rem] leading-relaxed text-fg-2">{x.objective}</p>
       </motion.section>
 
       {/* ——— Roles ——— */}
-      <motion.section {...inView} className="border-t border-parchment/10 py-16">
-        <p className="text-[0.68rem] tracking-[0.42em] text-parchment/45">THE ROLES</p>
+      <motion.section {...inView} className="border-t border-line py-16">
+        <p className="text-[0.82rem] text-fg-2">The roles</p>
         <ul className="mt-7 space-y-5">
           {x.roles.map((r) => (
             <li key={r.name} className="sm:flex sm:items-baseline sm:gap-6">
-              <span className="block font-display text-[1.4rem] leading-tight text-parchment sm:w-[15rem] sm:shrink-0">
+              <span className="block text-[1.4rem] leading-tight text-fg sm:w-[15rem] sm:shrink-0">
                 {r.name}
               </span>
-              <span className="mt-1 block text-[0.92rem] leading-relaxed text-parchment-dim sm:mt-0">
+              <span className="mt-1 block text-[0.92rem] leading-relaxed text-fg-2 sm:mt-0">
                 {r.description}
               </span>
             </li>
@@ -90,43 +90,43 @@ export default function ExperienceReveal({ pkg }: { pkg: ExperiencePackage }) {
       </motion.section>
 
       {/* ——— The journey ——— */}
-      <section className="border-t border-parchment/10 py-16">
-        <motion.p {...inView} className="text-[0.68rem] tracking-[0.42em] text-parchment/45">
+      <section className="border-t border-line py-16">
+        <motion.p {...inView} className="text-[0.82rem] text-fg-2">
           THE EVENING · {pkg.minutes_per_stage} MIN EACH
         </motion.p>
         <ol className="relative mt-10">
-          <span aria-hidden className="absolute bottom-6 left-[1.05rem] top-3 w-px bg-linear-to-b from-ember/70 via-ember/35 to-ember/10" />
+          <span aria-hidden className="absolute bottom-6 left-[1.05rem] top-3 w-px bg-line" />
           {x.stages.map((s, i) => (
             <motion.li
               key={s.kind}
               data-testid="stage"
               {...inView}
-              transition={{ duration: 1, ease: EASE, delay: reduce ? 0 : 0.1 }}
+              transition={{ duration: 0.3, ease: EASE, delay: reduce ? 0 : 0.1 }}
               className="relative pb-12 pl-14 last:pb-8"
             >
-              <span className="absolute left-0 top-0 flex h-[2.1rem] w-[2.1rem] items-center justify-center rounded-full border border-ember/60 bg-ink font-display text-[0.95rem] italic text-ember-glow">
+              <span className="absolute left-0 top-0 flex h-[2.1rem] w-[2.1rem] items-center justify-center rounded-full border border-accent/60 bg-bg text-[0.95rem] text-accent">
                 {NUMERALS[i]}
               </span>
-              <p className="pt-1 text-[0.68rem] tracking-[0.32em] text-parchment/40">
-                {KIND_LABEL[s.kind].toUpperCase()}
+              <p className="pt-1 text-[0.82rem] text-fg-2">
+                {KIND_LABEL[s.kind]}
               </p>
-              <h3 className="mt-2 font-display text-[1.75rem] leading-tight text-parchment sm:text-[2rem]">{s.title}</h3>
-              <p className="mt-3 max-w-[34rem] font-display text-[1.1rem] italic leading-snug text-parchment/70">
+              <h3 className="mt-2 text-[1.75rem] leading-tight text-fg sm:text-[2rem]">{s.title}</h3>
+              <p className="mt-3 max-w-[34rem] text-[1.1rem] leading-snug text-fg/70">
                 “{s.intro}”
               </p>
-              <p className="mt-3 max-w-[34rem] text-[0.92rem] leading-relaxed text-parchment-dim">{s.prompt}</p>
+              <p className="mt-3 max-w-[34rem] text-[0.92rem] leading-relaxed text-fg-2">{s.prompt}</p>
             </motion.li>
           ))}
           <motion.li {...inView} className="relative pl-14">
-            <span className="absolute left-[0.55rem] top-1.5 h-4 w-4 rounded-full bg-ember shadow-[0_0_18px_4px_rgba(232,147,58,0.55)]" />
-            <p className="text-[0.68rem] tracking-[0.32em] text-parchment/40">THE FINALE</p>
-            <h3 className="mt-2 font-display text-[1.75rem] italic leading-tight text-ember-glow sm:text-[2rem]">
+            <span className="absolute left-[0.55rem] top-1.5 h-4 w-4 rounded-full bg-accent" />
+            <p className="text-[0.82rem] text-fg-2">The finale</p>
+            <h3 className="mt-2 text-[1.75rem] leading-tight text-accent sm:text-[2rem]">
               {x.finale_name}
             </h3>
-            <p className="mt-2 text-[0.92rem] text-parchment-dim">A keepsake card for everyone to keep.</p>
+            <p className="mt-2 text-[0.92rem] text-fg-2">A keepsake card for everyone to keep.</p>
           </motion.li>
         </ol>
-        <motion.p {...inView} data-testid="checks" className="mt-12 text-[0.8rem] tracking-wide text-parchment/50">
+        <motion.p {...inView} data-testid="checks" className="mt-12 text-[0.8rem] text-fg/50">
           {pkg.checks.map((c) => c.label).join('  ·  ')}
         </motion.p>
       </section>
