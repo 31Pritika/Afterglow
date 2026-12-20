@@ -160,7 +160,7 @@ test('three players sort their lanterns, talk, promise, and keep the keepsake', 
     for (const page of everyone) {
       await expect(page.getByTestId('talk-question')).toBeVisible({ timeout: 20_000 });
       await expect(page.getByTestId('talk-question')).toContainText(new RegExp(`^${name}, `));
-      await expect(page.getByTestId('talk-quiet')).toContainText('Take your time — talk about it.', { timeout: 8_000 });
+      await expect(page.getByTestId('talk-quiet')).toContainText('Take your time. Talk about it.', { timeout: 8_000 });
     }
     await expect(players.Ravi.getByRole('button', { name: /Next lantern|On to the promises/ })).toHaveCount(0);
     if (name === 'Asha') {

@@ -47,7 +47,7 @@ test('host opens a room, guest joins by link, both begin the questions', async (
   // Both see each other
   const guestPlayers = guest.getByTestId('player');
   await expect(guestPlayers).toHaveCount(2);
-  await expect(guestPlayers.filter({ hasText: 'Asha' })).toContainText('HOST');
+  await expect(guestPlayers.filter({ hasText: 'Asha' })).toContainText('host');
   const hostPlayers = host.getByTestId('player');
   await expect(hostPlayers).toHaveCount(2, { timeout: 5_000 });
   await expect(hostPlayers.filter({ hasText: 'Ravi' })).toBeVisible();
