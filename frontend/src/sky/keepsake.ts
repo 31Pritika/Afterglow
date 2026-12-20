@@ -86,7 +86,7 @@ export function paintKeepsakeSky(canvas: HTMLCanvasElement, lanterns: KeepsakeLa
     ctx.globalAlpha = 1
     ctx.drawImage(bodySprite(l.rgb, true, dpr), x - 9, y - 11.5, 18, 23)
     ctx.fillStyle = rgba(mix(l.rgb, WHITE, 0.6), 0.85)
-    ctx.font = '500 10px "Instrument Sans", system-ui, sans-serif'
+    ctx.font = '500 10px "Hanken Grotesk", system-ui, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
     ctx.fillText(l.name.length > 12 ? `${l.name.slice(0, 11)}…` : l.name, x, y + 15)
