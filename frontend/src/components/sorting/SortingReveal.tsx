@@ -61,58 +61,58 @@ export default function SortingReveal({ room, onNext }: Props) {
   }, [talk, reduce, scale])
 
   const fade = (at: number, y = 12) => ({
-    initial: { opacity: 0, y: reduce ? 0 : y, filter: reduce ? 'none' : 'blur(6px)' },
-    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
-    transition: { duration: reduce ? 0.3 : 1.3, ease: EASE, delay: at * scale },
+    initial: { opacity: 0, y: reduce ? 0 : y, filter: reduce ? 'none' : 'none' },
+    animate: { opacity: 1, y: 0, filter: 'none' },
+    transition: { duration: reduce ? 0.3 : 0.3, ease: EASE, delay: at * scale },
   })
 
   return (
     <motion.section data-testid="sorting-reveal" data-player={card.player_id} exit={screen.exit} className="pb-24 pt-12 sm:pt-16">
       <Eyebrow steps={card.total} at={card.index}>
-        LANTERN {card.index + 1} OF {card.total}
+        Lantern {card.index + 1} of {card.total}
       </Eyebrow>
       <AnimatePresence mode="wait">
         {!talk ? (
-          <motion.div key="reading" exit={{ opacity: 0, y: reduce ? 0 : -10, filter: reduce ? 'none' : 'blur(4px)', transition: { duration: 0.6 } }}>
+          <motion.div key="reading" exit={{ opacity: 0, y: reduce ? 0 : -10, filter: reduce ? 'none' : 'none', transition: { duration: 0.3 } }}>
             <motion.p
               data-testid="reveal-name"
               {...fade(0.2, 0)}
-              className="mt-8 font-display text-[clamp(2.6rem,12vw,4.4rem)] font-light leading-none text-parchment"
+              className="mt-8 text-[clamp(2.6rem,12vw,4.4rem)] font-medium tracking-[-0.035em] leading-none text-fg"
             >
               {card.name}
               <motion.span
                 animate={reduce ? undefined : { opacity: [0.2, 1, 0.2] }}
-                transition={{ duration: 1.4, repeat: 1 }}
-                className="text-ember-glow/80"
+                transition={{ duration: 0.3, repeat: 1 }}
+                className="text-fg/40"
               >
                 …
               </motion.span>
             </motion.p>
             {mine && (
-              <motion.p {...fade(0.9, 4)} className="mt-2 text-[0.8rem] tracking-[0.3em] text-parchment/45">
-                IT’S YOU
+              <motion.p {...fade(0.9, 4)} className="mt-2 text-[0.8rem] text-fg/45">
+                It’s you
               </motion.p>
             )}
 
             <motion.div
-              initial={{ opacity: 0, scale: reduce ? 1 : 0.96, filter: reduce ? 'none' : 'blur(12px)' }}
-              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-              transition={{ duration: reduce ? 0.3 : 1.6, ease: EASE, delay: BURST_AT * scale }}
+              initial={{ opacity: 0, scale: reduce ? 1 : 0.96, filter: reduce ? 'none' : 'none' }}
+              animate={{ opacity: 1, scale: 1, filter: 'none' }}
+              transition={{ duration: reduce ? 0.3 : 0.3, ease: EASE, delay: BURST_AT * scale }}
               className="mt-10"
             >
-              <p className="text-[0.68rem] tracking-[0.42em] text-parchment/45">{mine ? 'YOUR LANTERN' : 'SORTED INTO'}</p>
+              <p className="text-[0.82rem] text-fg-2">{mine ? 'Your lantern' : 'Sorted into'}</p>
               <p
                 data-testid="reveal-type"
                 data-type-index={card.type_index}
-                className="mt-2 font-display text-[clamp(2.3rem,10vw,3.6rem)] font-light leading-[1.02]"
-                style={{ color: type.hex, textShadow: `0 0 44px ${type.hex}66` }}
+                className="mt-2 text-[clamp(2.3rem,10vw,3.6rem)] font-medium tracking-[-0.035em] leading-[1.02]"
+                style={{ color: type.hex }}
               >
                 {type.name}
               </p>
             </motion.div>
 
             <motion.div {...fade(READING_AT, 8)} className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <p data-testid="reveal-reading" className="max-w-[34rem] font-display text-[1.32rem] leading-snug text-parchment/88">
+              <p data-testid="reveal-reading" className="max-w-[34rem] text-[1.2rem] leading-[1.4] tracking-[-0.01em] text-fg/85">
                 {card.reading}
               </p>
               {room.sources.readings === 'fallback' && <OfflineLabel />}
@@ -122,7 +122,7 @@ export default function SortingReveal({ room, onNext }: Props) {
               <motion.p
                 data-testid="reveal-guesses"
                 {...fade(GUESS_AT, 6)}
-                className="mt-8 border-l border-ember/60 pl-4 font-display text-[1.15rem] italic text-ember-glow/85"
+                className="mt-8 border-l border-line pl-4 text-[1.05rem] text-fg"
               >
                 {right.length ? `${joinNames(right)} saw it coming.` : 'Nobody saw that coming.'}
               </motion.p>
@@ -132,7 +132,7 @@ export default function SortingReveal({ room, onNext }: Props) {
               <button
                 type="button"
                 onClick={() => setTalk(true)}
-                className="text-[0.85rem] text-parchment/50 underline decoration-parchment/20 underline-offset-4 transition-colors hover:text-parchment/80"
+                className="text-[0.95rem] text-fg underline decoration-line underline-offset-4 transition-colors duration-200 hover:decoration-fg"
               >
                 Say it out loud →
               </button>
@@ -142,15 +142,15 @@ export default function SortingReveal({ room, onNext }: Props) {
           <motion.div
             key="talk"
             data-testid="talk"
-            initial={{ opacity: 0, y: reduce ? 0 : 16, filter: reduce ? 'none' : 'blur(8px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: reduce ? 0.3 : 1.4, ease: EASE }}
+            initial={{ opacity: 0, y: reduce ? 0 : 16, filter: reduce ? 'none' : 'none' }}
+            animate={{ opacity: 1, y: 0, filter: 'none' }}
+            transition={{ duration: reduce ? 0.3 : 0.3, ease: EASE }}
             className="pb-10 pt-12"
           >
-            <p className="text-[0.68rem] tracking-[0.42em]" style={{ color: `${type.hex}cc` }}>
-              SAY IT OUT LOUD
+            <p className="text-[0.82rem]" style={{ color: `${type.hex}cc` }}>
+              Say it out loud
             </p>
-            <p data-testid="talk-question" className="mt-5 font-display text-[clamp(2.1rem,9vw,3.4rem)] font-light leading-[1.1] text-parchment">
+            <p data-testid="talk-question" className="mt-5 text-[clamp(2.1rem,9vw,3.4rem)] font-medium tracking-[-0.035em] leading-[1.1] text-fg">
               {card.talk}
             </p>
             <AnimatePresence>
@@ -159,17 +159,11 @@ export default function SortingReveal({ room, onNext }: Props) {
                   key="quiet"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: reduce ? 0.3 : 1.6 }}
+                  transition={{ duration: reduce ? 0.3 : 0.3 }}
                   className="mt-12"
                   data-testid="talk-quiet"
                 >
-                  <motion.p
-                    animate={reduce ? undefined : { opacity: [0.45, 0.9, 0.45] }}
-                    transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                    className="font-display text-[1.3rem] italic text-parchment/70"
-                  >
-                    Take your time — talk about it.
-                  </motion.p>
+                  <p className="text-[1.05rem] text-fg-2">Take your time. Talk about it.</p>
                   <div className="mt-8">
                     {room.you.is_host ? (
                       <>

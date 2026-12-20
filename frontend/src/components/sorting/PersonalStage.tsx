@@ -15,10 +15,10 @@ type Props = {
 }
 
 const enter = (reduce: boolean | null) => ({
-  initial: { opacity: 0, y: reduce ? 0 : 18, filter: reduce ? 'none' : 'blur(6px)' },
-  animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
+  initial: { opacity: 0, y: reduce ? 0 : 18, filter: reduce ? 'none' : 'none' },
+  animate: { opacity: 1, y: 0, filter: 'none' },
   exit: { opacity: 0, y: reduce ? 0 : -12, transition: { duration: 0.35 } },
-  transition: { duration: reduce ? 0.2 : 0.9, ease: EASE },
+  transition: { duration: reduce ? 0.2 : 0.3, ease: EASE },
 })
 
 /** One question written for you alone, then: how well do you know each other? */
@@ -47,7 +47,7 @@ export default function PersonalStage({ room, onPersonal, onPredict, onAdvance }
       <AnimatePresence mode="wait">
         {showPersonal && s.personal ? (
           <motion.div key="personal" data-testid="personal" {...enter(reduce)}>
-            <Eyebrow>JUST FOR YOU</Eyebrow>
+            <Eyebrow>Just for you</Eyebrow>
             <Ask testId="personal-question">{s.personal.question}</Ask>
             <div className="mt-4">
               <HostLine host={host} delay={0.6}>Nobody else sees this one.</HostLine>
@@ -67,8 +67,8 @@ export default function PersonalStage({ room, onPersonal, onPredict, onAdvance }
           </motion.div>
         ) : (
           <motion.div key="wait" data-testid="predict-done" {...enter(reduce)}>
-            <Eyebrow>GUESSES LOCKED</Eyebrow>
-            <p className="mt-6 font-display text-[clamp(2rem,8.6vw,3rem)] font-light leading-[1.08] text-parchment">
+            <Eyebrow>Guesses locked</Eyebrow>
+            <p className="mt-6 text-[clamp(2rem,8.6vw,3rem)] font-medium tracking-[-0.035em] leading-[1.08] text-fg">
               The lanterns are nearly ready.
             </p>
             <div className="mt-12">
@@ -113,7 +113,7 @@ function Predict({
 
   return (
     <div data-testid="predict">
-      <Eyebrow>HOW WELL DO YOU KNOW EACH OTHER?</Eyebrow>
+      <Eyebrow>How well do you know each other?</Eyebrow>
       <Ask testId="predict-title">Guess their lantern.</Ask>
       <div className="mt-4">
         <HostLine host={host} delay={0.5}>Unsure? Skip it.</HostLine>
@@ -121,7 +121,7 @@ function Predict({
       <ul className="mt-9 space-y-8">
         {others.map((p) => (
           <li key={p.id} data-testid="predict-player" data-player={p.id}>
-            <p className="font-display text-[1.5rem] leading-tight text-parchment">{p.name}</p>
+            <p className="text-[1.5rem] font-medium tracking-[-0.025em] leading-tight text-fg">{p.name}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {s.types.map((t, i) => {
                 const on = guesses[p.id] === i
@@ -132,9 +132,8 @@ function Predict({
                     data-testid="predict-type"
                     aria-pressed={on}
                     onClick={() => toggle(p.id, i)}
-                    style={on ? { borderColor: t.hex, background: `${t.hex}1f`, color: t.hex } : undefined}
-                    className={`flex min-h-[3.25rem] items-center gap-2.5 rounded-full border px-4 text-left text-[0.95rem] transition-all duration-500 ease-glow focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ember/70 ${
-                      on ? '' : guesses[p.id] !== undefined ? 'border-parchment/8 text-parchment/40' : 'border-parchment/14 text-parchment/85 hover:border-parchment/30'
+                    className={`flex min-h-[3.25rem] items-center gap-2.5 rounded-[3px] border px-4 text-left text-[0.95rem] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                      on ? 'border-fg bg-fg text-bg' : guesses[p.id] !== undefined ? 'border-line text-fg/35' : 'border-line text-fg hover:border-fg/60'
                     }`}
                   >
                     <TypeDot type={t} size={7} />

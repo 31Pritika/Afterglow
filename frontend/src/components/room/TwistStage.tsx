@@ -25,21 +25,21 @@ export default function TwistStage({ room, onSubmit, onAdvance }: Props) {
   }, [reduce])
 
   return (
-    <motion.section data-testid="twist" exit={{ opacity: 0, transition: { duration: 0.6 } }} className="pb-24 pt-10 sm:pt-14">
+    <motion.section data-testid="twist" exit={{ opacity: 0, transition: { duration: 0.3 } }} className="pb-24 pt-10 sm:pt-14">
       <StageHeader room={room} compact />
       <motion.div
-        initial={{ opacity: 0, y: reduce ? 0 : 14, filter: reduce ? 'none' : 'blur(8px)' }}
-        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-        transition={{ duration: reduce ? 0.3 : 1.6, ease: EASE, delay: reduce ? 0 : 1.3 }}
+        initial={{ opacity: 0, y: reduce ? 0 : 14, filter: reduce ? 'none' : 'none' }}
+        animate={{ opacity: 1, y: 0, filter: 'none' }}
+        transition={{ duration: reduce ? 0.3 : 0.3, ease: EASE, delay: reduce ? 0 : 1.3 }}
         className="mt-12"
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p data-testid="twist-title" className="font-display text-[clamp(1.8rem,7.5vw,2.6rem)] font-light italic leading-tight text-ember-glow">
+          <p data-testid="twist-title" className="text-[clamp(1.8rem,7.5vw,2.6rem)] leading-tight text-accent">
             {twist.title}
           </p>
           {room.sources.twist === 'fallback' && <OfflineLabel />}
         </div>
-        <p data-testid="twist-event" className="mt-4 font-display text-[1.25rem] leading-snug text-parchment/90 sm:text-[1.35rem]">
+        <p data-testid="twist-event" className="mt-4 text-[1.25rem] leading-snug text-fg/90 sm:text-[1.35rem]">
           {twist.event}
         </p>
       </motion.div>

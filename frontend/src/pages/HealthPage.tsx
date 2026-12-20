@@ -24,16 +24,16 @@ export default function HealthPage() {
       <motion.h1
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.2, ease: 'easeOut' }}
-        className="font-display text-5xl tracking-[0.2em] sm:text-7xl"
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="font-display text-5xl sm:text-7xl"
       >
         AFTERGLOW
       </motion.h1>
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.6, duration: 1 }}
-        className="mt-4 font-display text-lg italic text-parchment/60"
+        transition={{ delay: 0.6, duration: 0.3 }}
+        className="mt-4 font-display text-lg text-fg/60"
       >
         one night, every city
       </motion.p>
@@ -41,7 +41,7 @@ export default function HealthPage() {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 1.2, duration: 0.8 }}
+        transition={{ delay: 1.2, duration: 0.3 }}
         className="mt-16 flex items-center gap-3 text-sm"
         data-testid="health"
         data-state={health.state}
@@ -50,13 +50,13 @@ export default function HealthPage() {
           className={
             'h-2 w-2 rounded-full ' +
             (health.state === 'ok'
-              ? 'bg-ember shadow-[0_0_12px_var(--color-ember)]'
+              ? 'bg-accent'
               : health.state === 'error'
                 ? 'bg-red-400'
-                : 'animate-pulse bg-parchment/40')
+                : 'animate-pulse bg-fg/40')
           }
         />
-        <span className="text-parchment/70">
+        <span className="text-fg/70">
           {health.state === 'loading' && 'Reaching the backend…'}
           {health.state === 'ok' && `Backend is lit · ${health.service}`}
           {health.state === 'error' && `Backend unreachable (${health.message})`}

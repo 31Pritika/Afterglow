@@ -15,7 +15,7 @@ export default function GatherStage({ room, onSubmit, onAdvance }: Props) {
   const mine = room.your_submission
 
   return (
-    <motion.section data-testid="gather" exit={{ opacity: 0, transition: { duration: 0.6 } }} className="pb-24 pt-10 sm:pt-14">
+    <motion.section data-testid="gather" exit={{ opacity: 0, transition: { duration: 0.3 } }} className="pb-24 pt-10 sm:pt-14">
       <StageHeader room={room} />
       <AnimatePresence mode="wait">
         {mine === null ? (

@@ -44,13 +44,13 @@ export default function QuestionsStage({ room, onAnswer, onAdvance }: Props) {
         {!finished ? (
           <motion.div
             key={`q-${done}`}
-            initial={{ opacity: 0, y: reduce ? 0 : 18, filter: reduce ? 'none' : 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: reduce ? 0 : -14, filter: reduce ? 'none' : 'blur(4px)', transition: { duration: 0.35 } }}
-            transition={{ duration: reduce ? 0.2 : 0.8, ease: EASE }}
+            initial={{ opacity: 0, y: reduce ? 0 : 18, filter: reduce ? 'none' : 'none' }}
+            animate={{ opacity: 1, y: 0, filter: 'none' }}
+            exit={{ opacity: 0, y: reduce ? 0 : -14, filter: reduce ? 'none' : 'none', transition: { duration: 0.35 } }}
+            transition={{ duration: reduce ? 0.2 : 0.3, ease: EASE }}
           >
             <Eyebrow steps={s.questions.length} at={done}>
-              QUESTION {done + 1} OF {s.questions.length}
+              Question {done + 1} of {s.questions.length}
             </Eyebrow>
             <Ask>{s.questions[done].text}</Ask>
             <div className="mt-4">
@@ -65,12 +65,12 @@ export default function QuestionsStage({ room, onAnswer, onAdvance }: Props) {
             data-testid="questions-done"
             initial={{ opacity: 0, y: reduce ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduce ? 0.2 : 1, ease: EASE }}
+            transition={{ duration: reduce ? 0.2 : 0.3, ease: EASE }}
           >
             <Eyebrow steps={s.questions.length} at={s.questions.length}>
-              ALL FOUR ANSWERED
+              All four answered
             </Eyebrow>
-            <p className="mt-6 font-display text-[clamp(2rem,8.6vw,3rem)] font-light leading-[1.08] text-parchment">
+            <p className="mt-6 text-[clamp(2rem,8.6vw,3rem)] font-medium tracking-[-0.035em] leading-[1.08] text-fg">
               Your lantern is up.
             </p>
             <div className="mt-4">
@@ -92,7 +92,7 @@ function Options({ question, picked, onChoose }: { question: QuestionView; picke
   const rise = (i: number) => ({
     initial: { opacity: 0, y: reduce ? 0 : 10 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: reduce ? 0.2 : 0.7, ease: EASE, delay: reduce ? 0 : 0.25 + i * 0.09 },
+    transition: { duration: reduce ? 0.2 : 0.3, ease: EASE, delay: reduce ? 0 : 0.25 + i * 0.09 },
   })
   const common = (i: number) => ({
     chosen: picked === i,
@@ -109,7 +109,7 @@ function Options({ question, picked, onChoose }: { question: QuestionView; picke
             {question.options[0]}
           </Choice>
         </motion.div>
-        <motion.p {...rise(1)} aria-hidden className="py-3 text-center font-display text-[1.2rem] italic text-ember-glow/70">
+        <motion.p {...rise(1)} aria-hidden className="py-2.5 pl-5 text-[0.88rem] text-fg-2">
           or
         </motion.p>
         <motion.div {...rise(2)}>
@@ -142,7 +142,7 @@ function Pips({ filled, of, lit }: { filled: number; of: number; lit: boolean })
       {Array.from({ length: of }, (_, i) => (
         <span
           key={i}
-          className={`h-1.5 w-1.5 rounded-full ${i < filled ? (lit ? 'bg-ember-glow' : 'bg-ember/75') : 'bg-parchment/15'}`}
+          className={`h-1.5 w-1.5 rounded-full bg-current ${i < filled ? (lit ? 'opacity-100' : 'opacity-80') : 'opacity-20'}`}
         />
       ))}
     </span>

@@ -1,46 +1,71 @@
 @import "tailwindcss";
 
+/*
+ * Day → Night. Outside a room it is daylight: paper and ink. Inside, the page dims to night
+ * and the lanterns are the only light. Components use the semantic colours (bg, fg, fg-2, line,
+ * accent), which flip with <html data-theme>.
+ */
 @theme {
-  /* Ink — warm near-black night */
-  --color-ink: #0f0b09;
-  --color-ink-soft: #17110d;
-  --color-ink-raised: #221913;
+  --color-paper: #f3f0e8;
+  --color-ink: #15130f;
+  --color-night: #0a0c0f;
+  --color-rust: #b4441b;
 
-  /* Parchment — warm off-white text */
-  --color-parchment: #efe4d2;
-  --color-parchment-dim: #a8998a;
-
-  /* The one accent: ember */
-  --color-ember: #e8933a;
-  --color-ember-glow: #f6c27f;
-  --color-ember-deep: #8a3f17;
-
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
 
   --ease-glow: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --animate-drift: drift var(--drift-duration, 28s) linear infinite;
-
-  @keyframes drift {
-    0% { transform: translate3d(0, 0, 0); opacity: 0; }
-    10% { opacity: var(--ember-opacity, 0.7); }
-    50% { transform: translate3d(var(--drift-sway, 12px), -45vh, 0); }
-    85% { opacity: var(--ember-opacity, 0.7); }
-    100% { transform: translate3d(calc(var(--drift-sway, 12px) * -0.6), -95vh, 0); opacity: 0; }
-  }
 }
 
-html { background: var(--color-ink); scroll-behavior: smooth; }
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+}
+
+:root,
+[data-theme="day"] {
+  --bg: #f3f0e8;
+  --fg: #15130f;
+  --fg-2: #6b665c;
+  --line: rgba(21, 19, 15, 0.14);
+  --accent: #b4441b;
+  color-scheme: light;
+}
+[data-theme="night"] {
+  --bg: #0a0c0f;
+  --fg: #ece9e2;
+  --fg-2: #8d9096;
+  --line: rgba(236, 233, 226, 0.14);
+  --accent: #e07a4c;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  scroll-behavior: smooth;
+  transition: background-color 300ms ease;
+}
 html, body, #root { min-height: 100%; }
 body {
-  @apply text-parchment font-sans antialiased;
+  @apply font-sans antialiased;
+  font-feature-settings: "ss01", "tnum" 0;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
 }
-::selection { background: color-mix(in srgb, var(--color-ember) 35%, transparent); color: var(--color-parchment); }
+::selection { background: var(--fg); color: var(--bg); }
+
+/* Large, tightly set headlines. */
+.headline {
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .animate-drift { animation: none; opacity: 0; }
+  html { scroll-behavior: auto; transition: none; }
 }

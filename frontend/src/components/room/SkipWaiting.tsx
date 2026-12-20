@@ -38,17 +38,17 @@ export default function SkipWaiting({ room, onAdvance }: { room: RoomView; onAdv
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.8 }}
+          transition={{ duration: 0.3 }}
           className="mt-10"
         >
           <button type="button" onClick={skip} disabled={busy} className={QUIET_BUTTON}>
             {busy ? 'Moving on…' : 'Don’t wait for everyone'}
           </button>
-          <p className="mt-2 text-[0.78rem] text-parchment/40">
+          <p className="mt-2 text-[0.82rem] text-fg-2">
             {room.submitted.length} of {room.players.length} have answered. The rest can catch up later.
           </p>
           {error && (
-            <p role="alert" className="mt-3 font-display text-lg italic text-ember-glow/85">
+            <p role="alert" className="mt-3 text-[1rem] text-accent">
               {error}
             </p>
           )}

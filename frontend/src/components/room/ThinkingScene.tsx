@@ -18,7 +18,7 @@ export default function ThinkingScene({ room }: { room: RoomView }) {
     }
     return (
       <div className="pt-4">
-        <WritingScene lines={SORTING[room.sorting.step] ?? SORTING.personal} eyebrow={`${host.toUpperCase()} IS WRITING`} testId="thinking" />
+        <WritingScene lines={SORTING[room.sorting.step] ?? SORTING.personal} eyebrow={`${host} is writing`} testId="thinking" />
       </div>
     )
   }
@@ -53,7 +53,7 @@ export default function ThinkingScene({ room }: { room: RoomView }) {
   const lines = room.stage_index === 2 ? (room.twist ? resolving : turning) : (LINES[room.stage_index] ?? LINES[1])
   return (
     <div className="pt-4">
-      <WritingScene lines={lines} eyebrow={`${host.toUpperCase()} IS WRITING`} testId="thinking" />
+      <WritingScene lines={lines} eyebrow={`${host} is writing`} testId="thinking" />
     </div>
   )
 }

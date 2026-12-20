@@ -4,10 +4,10 @@ export default function OfflineLabel() {
     <span
       data-testid="offline-host"
       title="The AI host couldn't be reached, so a hand-written experience is shown."
-      className="inline-flex items-center gap-2 rounded-full border border-parchment/15 px-2.5 py-0.5 text-[0.66rem] tracking-[0.18em] text-parchment/55"
+      className="inline-flex items-center gap-2 text-[0.78rem] text-fg-2"
     >
-      <span className="h-1 w-1 rounded-full bg-parchment/50" />
-      OFFLINE HOST
+      <span aria-hidden className="h-px w-3 bg-fg-2" />
+      Offline host, hand-written
     </span>
   )
 }

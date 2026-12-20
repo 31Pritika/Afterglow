@@ -10,11 +10,11 @@ export default function Sealed({ room, title, text, testId }: { room: RoomView; 
     <motion.div
       data-testid={testId}
       initial={{ opacity: 0, y: reduce ? 0 : 10 }}
-      animate={{ opacity: 1, y: 0, transition: { duration: 1, ease: EASE } }}
+      animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE } }}
       className="mt-12"
     >
-      <p className="font-display text-[1.7rem] font-light leading-snug text-parchment">{title}</p>
-      <p className="mt-3 border-l border-parchment/15 pl-4 font-display text-[1.1rem] italic leading-snug text-parchment/55">
+      <p className="text-[1.7rem] leading-snug text-fg">{title}</p>
+      <p className="mt-3 border-l border-fg/15 pl-4 text-[1.1rem] leading-snug text-fg/55">
         “{text}”
       </p>
       <div className="mt-10">

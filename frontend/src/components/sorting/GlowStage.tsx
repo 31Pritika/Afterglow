@@ -33,7 +33,7 @@ export default function GlowStage({ room, onPromise, onAdvance }: Props) {
       <AnimatePresence mode="wait">
         {!made ? (
           <motion.div key="choose" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.4 } }}>
-            <Eyebrow>KEEP THE GLOW</Eyebrow>
+            <Eyebrow>Keep the glow</Eyebrow>
             <Ask testId="glow-title">One small promise.</Ask>
             <div className="mt-4">
               <HostLine host={host} delay={0.5}>Tonight ends. This doesn’t have to.</HostLine>
@@ -52,10 +52,10 @@ export default function GlowStage({ room, onPromise, onAdvance }: Props) {
                   key="who"
                   initial={{ opacity: 0, y: reduce ? 0 : 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduce ? 0.2 : 0.8, ease: EASE }}
+                  transition={{ duration: reduce ? 0.2 : 0.3, ease: EASE }}
                   className="mt-12"
                 >
-                  <p className="text-[0.68rem] tracking-[0.42em] text-parchment/45">FOR</p>
+                  <p className="text-[0.82rem] text-fg-2">For</p>
                   <div className="mt-4 space-y-3">
                     {others.map((p) => {
                       const t = typeOf.get(p.id)
@@ -86,13 +86,13 @@ export default function GlowStage({ room, onPromise, onAdvance }: Props) {
             data-testid="glow-made"
             initial={{ opacity: 0, y: reduce ? 0 : 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduce ? 0.2 : 1, ease: EASE }}
+            transition={{ duration: reduce ? 0.2 : 0.3, ease: EASE }}
           >
-            <Eyebrow>PROMISED</Eyebrow>
-            <p className="mt-6 text-[0.72rem] tracking-[0.3em] text-parchment/55">
-              YOU <span className="text-ember-glow/80">→</span> {(names.get(made.to) ?? '').toUpperCase()}
+            <Eyebrow>Promised</Eyebrow>
+            <p className="mt-6 text-[0.82rem] text-fg-2">
+              You <span className="text-fg/40">→</span> {names.get(made.to) ?? ''}
             </p>
-            <p className="mt-2 font-display text-[clamp(1.9rem,8vw,2.8rem)] font-light italic leading-[1.1] text-ember-glow">
+            <p className="mt-2 text-[clamp(1.9rem,8vw,2.8rem)] font-medium tracking-[-0.035em] leading-[1.1] text-fg">
               {s.promises[made.promise]}
             </p>
             <div className="mt-12">

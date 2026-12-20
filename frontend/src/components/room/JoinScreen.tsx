@@ -1,7 +1,7 @@
 import { motion, useReducedMotion, type Variants } from 'framer-motion'
 import { useState } from 'react'
 import { joinRoom, type Creds, type PublicRoomView } from '../../lib/api'
-import { EASE, EMBER_BUTTON, EYEBROW, hostShortName } from './ui'
+import { EASE, EMBER_BUTTON, EYEBROW, NAME_INPUT, hostShortName } from './ui'
 
 type Props = { room: PublicRoomView; onJoined: (creds: Creds) => void }
 
@@ -14,8 +14,8 @@ export default function JoinScreen({ room, onJoined }: Props) {
 
   const stagger: Variants = { hidden: {}, show: { transition: { staggerChildren: reduce ? 0.05 : 0.35, delayChildren: 0.2 } } }
   const rise: Variants = {
-    hidden: { opacity: 0, y: reduce ? 0 : 16, filter: reduce ? 'none' : 'blur(5px)' },
-    show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: reduce ? 0.3 : 1.2, ease: EASE } },
+    hidden: { opacity: 0, y: reduce ? 0 : 16, filter: reduce ? 'none' : 'none' },
+    show: { opacity: 1, y: 0, filter: 'none', transition: { duration: reduce ? 0.3 : 0.3, ease: EASE } },
   }
 
   const submit = async (e: React.FormEvent) => {
@@ -37,23 +37,22 @@ export default function JoinScreen({ room, onJoined }: Props) {
       variants={stagger}
       initial="hidden"
       animate="show"
-      className="flex min-h-[calc(100svh-5rem)] flex-col justify-center pb-16"
+      className="flex min-h-[calc(100svh-6rem)] flex-col justify-center pb-16"
     >
-      <motion.p variants={rise} className={EYEBROW}>YOU’RE INVITED</motion.p>
+      <motion.p variants={rise} className={EYEBROW}>You’re invited</motion.p>
       <motion.h1
         variants={rise}
-        className="mt-6 font-display text-[clamp(2.7rem,11vw,5rem)] font-light leading-[1] tracking-[-0.01em] text-parchment"
+        className="headline mt-5 text-[clamp(3rem,12vw,6rem)]"
       >
         {room.title}
       </motion.h1>
-      <motion.p variants={rise} className="mt-4 font-display text-[1.25rem] italic leading-snug text-ember-glow/85">
+      <motion.p variants={rise} className="mt-6 text-[1.3rem] font-medium leading-[1.2] tracking-[-0.02em] text-fg">
         {room.tagline}
       </motion.p>
-      <motion.div variants={rise} className="mt-8 h-px w-14 bg-ember/70" />
-      <motion.p variants={rise} className="mt-7 max-w-[34rem] text-[0.98rem] leading-relaxed text-parchment/75">
+      <motion.p variants={rise} className="mt-4 max-w-[34rem] text-[1rem] leading-[1.6] text-fg-2">
         {room.premise}
       </motion.p>
-      <motion.p variants={rise} className="mt-4 text-[0.85rem] text-parchment-dim">
+      <motion.p variants={rise} className="mt-6 border-t border-line pt-4 text-[0.88rem] text-fg-2">
         Hosted by {hostShortName(room.host_name)} · {room.player_count} here already
       </motion.p>
 
@@ -61,7 +60,7 @@ export default function JoinScreen({ room, onJoined }: Props) {
         {room.joinable ? (
           <form onSubmit={submit} className="flex flex-col gap-6 sm:flex-row sm:items-end">
             <label className="block flex-1">
-              <span className="text-[0.68rem] tracking-[0.32em] text-parchment/45">YOUR NAME</span>
+              <span className="text-[0.82rem] text-fg-2">Your name</span>
               <input
                 value={name}
                 onChange={(e) => {
@@ -71,21 +70,21 @@ export default function JoinScreen({ room, onJoined }: Props) {
                 maxLength={24}
                 autoComplete="given-name"
                 placeholder="What should everyone call you?"
-                className="mt-2 block w-full border-b border-parchment/20 bg-transparent pb-3 font-display text-[1.4rem] text-parchment caret-ember outline-none transition-colors duration-500 placeholder:italic placeholder:text-parchment/25 focus:border-ember"
+                className={NAME_INPUT}
               />
             </label>
             <button type="submit" disabled={!name.trim() || busy} className={`${EMBER_BUTTON} self-start sm:self-auto`}>
               {busy ? 'Joining…' : 'Join'}
-              <span aria-hidden className="transition-transform duration-500 ease-glow group-enabled:group-hover:translate-x-1">→</span>
+              <span aria-hidden className="transition-transform duration-200 group-enabled:group-hover:translate-x-0.5">→</span>
             </button>
           </form>
         ) : (
-          <p className="font-display text-xl italic text-parchment/70">
-            This room can’t take anyone new — the evening is full or has already begun.
+          <p className="text-[1.1rem] text-fg">
+            This room can’t take anyone new. The evening is full or has already begun.
           </p>
         )}
         {error && (
-          <p role="alert" className="mt-5 font-display text-lg italic text-ember-glow/85">
+          <p role="alert" className="mt-5 text-[1rem] text-accent">
             {error}
           </p>
         )}
