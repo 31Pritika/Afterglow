@@ -95,8 +95,35 @@ body {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .12 0 0 0 0 .17 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .grain,
-[data-theme="day"] body { background-image: var(--grain); }
+[data-theme="day"] body,
+[data-theme="day"] .bg-bg { background-image: var(--grain); }
+
+/* The dusk scene: windows flicker on, lanterns drift up from the rooftops. */
+.ds-win {
+  opacity: 0.12;
+  animation: ds-flicker 10s var(--d, 0s) infinite both;
+}
+.ds-win-static { transition: opacity 140ms ease-out; }
+@keyframes ds-flicker {
+  0% { opacity: 0.12; }
+  4% { opacity: 1; }
+  5% { opacity: 0.45; }
+  6.5%, 90% { opacity: 1; }
+  96%, 100% { opacity: 0.12; }
+}
+.ds-lantern {
+  animation: ds-rise 16s var(--d, 0s) linear infinite both;
+}
+@keyframes ds-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  8% { opacity: 1; }
+  50% { transform: translate(5px, -170px); }
+  82% { opacity: 1; }
+  100% { transform: translate(-3px, -360px); opacity: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; transition: none; }
+  .ds-win { animation: none; opacity: 1; }
+  .ds-lantern { animation: none; transform: translateY(var(--still, 0)); }
 }
