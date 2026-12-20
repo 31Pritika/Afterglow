@@ -70,7 +70,7 @@ export default function QuestionsStage({ room, onAnswer, onAdvance }: Props) {
             <Eyebrow steps={s.questions.length} at={s.questions.length}>
               All four answered
             </Eyebrow>
-            <p className="mt-6 text-[clamp(2rem,8.6vw,3rem)] font-medium tracking-[-0.035em] leading-[1.08] text-fg">
+            <p className="mt-6 text-[clamp(2rem,8.6vw,3rem)] display leading-[1.08] text-fg">
               Your lantern is up.
             </p>
             <div className="mt-4">

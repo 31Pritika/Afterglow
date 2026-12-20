@@ -1,13 +1,13 @@
 // Shared bits for every screen, day and night: they follow the semantic colours.
 export const EASE = [0.22, 1, 0.36, 1] as const
 
-/** The primary action: a solid rectangle in the page's ink (paper on night). */
+/** The primary action: plum on a day page, window gold at night. */
 export const EMBER_BUTTON =
-  'group inline-flex shrink-0 items-center justify-center gap-3 rounded-[3px] border border-fg bg-fg px-6 py-3.5 text-[0.95rem] font-medium text-bg transition-colors duration-200 enabled:hover:bg-fg/85 enabled:active:bg-fg/75 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-fg/35'
+  'group inline-flex shrink-0 items-center justify-center gap-3 rounded-xl border border-btn bg-btn px-6 py-3.5 text-[0.95rem] font-medium text-btn-fg transition-colors duration-200 enabled:hover:bg-btn/88 enabled:active:bg-btn/78 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-fg/35'
 
-/** Secondary: a hairline rectangle. */
+/** Secondary: a hairline, softly rounded. */
 export const QUIET_BUTTON =
-  'inline-flex items-center justify-center gap-2 rounded-[3px] border border-line px-5 py-3 text-[0.9rem] text-fg transition-colors duration-200 hover:border-fg/50 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent active:bg-fg/5 disabled:cursor-not-allowed disabled:text-fg/35'
+  'inline-flex items-center justify-center gap-2 rounded-xl border border-line px-5 py-3 text-[0.9rem] text-fg transition-colors duration-200 hover:border-fg/50 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent active:bg-fg/5 disabled:cursor-not-allowed disabled:text-fg/35'
 
 /** A name field: a hairline that inks in on focus. */
 export const NAME_INPUT =

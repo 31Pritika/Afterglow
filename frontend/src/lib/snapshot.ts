@@ -2,7 +2,7 @@ import { toPng } from 'html-to-image'
 
 /** Fonts are embedded when they can be fetched; offline, the card still saves in system type. */
 async function snapshot(node: HTMLElement) {
-  const options = { pixelRatio: 2, backgroundColor: '#f3f0e8', cacheBust: true }
+  const options = { pixelRatio: 2, backgroundColor: '#fbf3e8', cacheBust: true }
   try {
     return await toPng(node, options)
   } catch {

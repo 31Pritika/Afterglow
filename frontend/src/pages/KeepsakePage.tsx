@@ -35,7 +35,7 @@ export default function KeepsakePage() {
           >
             <div className="col-span-4 md:col-span-5">
               <p className="text-[0.88rem] text-fg-2">A lantern was lit for you</p>
-              <p className="mt-4 text-[clamp(1.9rem,4.4vw,3rem)] font-medium leading-[1.05] tracking-[-0.035em]">
+              <p className="mt-4 text-[clamp(1.9rem,4.4vw,3rem)] display leading-[1.05]">
                 {f.members.map((m) => m.name).join(', ')} wished you were there.
               </p>
               <p className="mt-5 max-w-[26rem] text-[1rem] leading-[1.6] text-fg-2">

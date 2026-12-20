@@ -47,7 +47,7 @@ export default function SortingPreview({ pkg }: { pkg: ExperiencePackage }) {
       </header>
 
       <Row label="Your host">
-        <p data-testid="host" className="text-[clamp(1.8rem,4vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">
+        <p data-testid="host" className="text-[clamp(1.8rem,4vw,2.6rem)] display leading-[1.05]">
           {hostName}
         </p>
         {hostFlavour && <p className="mt-2 text-[1rem] text-fg-2">{hostFlavour}</p>}

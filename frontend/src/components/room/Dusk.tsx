@@ -2,8 +2,8 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { skyBus } from '../../sky/bus'
 
-const PAPER = '#f3f0e8'
-const NIGHT = '#0a0c0f'
+const PAPER = '#fbf3e8'
+const NIGHT = '#1e1a33'
 const DIM_MS = 700 // daylight dims to night
 const IGNITE_MS = 650 // lanterns start lighting, one by one, just before the dim ends
 const DONE_MS = 1150 // the room's words come in
@@ -45,7 +45,7 @@ export default function Dusk({ ready, label, onDone }: { ready: boolean; label: 
     >
       {/* The last of the day: a line in ink that fades as the night comes down. */}
       <motion.p
-        className="headline absolute inset-x-5 bottom-[14svh] max-w-[12ch] text-[clamp(3rem,11vw,7.5rem)] text-[#15130f] sm:inset-x-8 lg:inset-x-12"
+        className="headline absolute inset-x-5 bottom-[14svh] max-w-[12ch] text-[clamp(3rem,11vw,7.5rem)] text-ink sm:inset-x-8 lg:inset-x-12"
         initial={{ opacity: 1 }}
         animate={ready ? { opacity: 0, y: reduce ? 0 : -8 } : { opacity: 1 }}
         transition={{ duration: reduce ? 0.3 : DIM_MS / 1000, ease: [0.45, 0, 0.55, 1] }}

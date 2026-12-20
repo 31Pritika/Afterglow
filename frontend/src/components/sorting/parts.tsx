@@ -29,7 +29,7 @@ export function Eyebrow({ children, steps, at }: { children: ReactNode; steps?: 
           {Array.from({ length: steps }, (_, i) => (
             <span
               key={i}
-              className={`h-px w-4 transition-colors duration-300 ${i < (at ?? 0) ? 'bg-fg' : i === at ? 'bg-fg/45' : 'bg-line'}`}
+              className={`h-[3px] w-4 rounded-full transition-colors duration-300 ${i < (at ?? 0) ? 'bg-accent' : i === at ? 'bg-fg/50' : 'bg-line'}`}
             />
           ))}
         </span>
@@ -41,13 +41,13 @@ export function Eyebrow({ children, steps, at }: { children: ReactNode; steps?: 
 /** The question itself: large and tight, the one thing to read on the screen. */
 export function Ask({ children, testId = 'question' }: { children: ReactNode; testId?: string }) {
   return (
-    <h1 data-testid={testId} className="mt-5 text-[clamp(2.1rem,8.4vw,3.3rem)] font-medium leading-[1.04] tracking-[-0.035em] text-fg">
+    <h1 data-testid={testId} className="mt-5 text-[clamp(2.1rem,8.4vw,3.3rem)] display leading-[1.04] text-fg">
       {children}
     </h1>
   )
 }
 
-/** One big tap target: a hairline rectangle. The chosen one inverts. */
+/** One big tap target: a cream rectangle at night. The chosen one turns window gold. */
 export function Choice({
   children,
   chosen,
@@ -76,12 +76,12 @@ export function Choice({
       disabled={disabled}
       onClick={onClick}
       style={accent ? { boxShadow: `inset 3px 0 0 ${accent}` } : undefined}
-      className={`relative flex min-h-[4rem] w-full items-center gap-4 rounded-[3px] border px-5 py-4 text-left text-[1.12rem] leading-snug tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default ${
+      className={`relative flex min-h-[4rem] w-full items-center gap-4 rounded-[14px] border px-5 py-4 text-left text-[1.12rem] leading-snug tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default ${
         chosen
-          ? 'border-fg bg-fg text-bg'
+          ? 'border-chosen bg-chosen text-chosen-fg'
           : dim
-            ? 'border-line text-fg/35'
-            : 'border-line text-fg enabled:hover:border-fg/60 enabled:active:bg-fg/5'
+            ? 'border-line bg-opt text-opt-fg opacity-45'
+            : 'border-line bg-opt text-opt-fg enabled:hover:border-chosen enabled:active:opacity-90'
       } ${className}`}
     >
       {children}

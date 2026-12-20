@@ -30,7 +30,7 @@ export default function GuestLobby({ room }: { room: RoomView }) {
         </div>
       ) : (
         <div className="mt-6">
-          <p className="text-[clamp(2.1rem,8.4vw,3.3rem)] font-medium leading-[1.04] tracking-[-0.035em] text-fg">Your lantern is unlit.</p>
+          <p className="text-[clamp(2.1rem,8.4vw,3.3rem)] display leading-[1.04] text-fg">Your lantern is unlit.</p>
           <p className="mt-2 text-[0.92rem] text-fg-2">Four taps tonight decide its colour.</p>
         </div>
       )}

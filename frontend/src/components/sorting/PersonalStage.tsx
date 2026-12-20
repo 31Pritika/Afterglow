@@ -68,7 +68,7 @@ export default function PersonalStage({ room, onPersonal, onPredict, onAdvance }
         ) : (
           <motion.div key="wait" data-testid="predict-done" {...enter(reduce)}>
             <Eyebrow>Guesses locked</Eyebrow>
-            <p className="mt-6 text-[clamp(2rem,8.6vw,3rem)] font-medium tracking-[-0.035em] leading-[1.08] text-fg">
+            <p className="mt-6 text-[clamp(2rem,8.6vw,3rem)] display leading-[1.08] text-fg">
               The lanterns are nearly ready.
             </p>
             <div className="mt-12">
@@ -121,7 +121,7 @@ function Predict({
       <ul className="mt-9 space-y-8">
         {others.map((p) => (
           <li key={p.id} data-testid="predict-player" data-player={p.id}>
-            <p className="text-[1.5rem] font-medium tracking-[-0.025em] leading-tight text-fg">{p.name}</p>
+            <p className="display text-[1.5rem] leading-tight text-fg">{p.name}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {s.types.map((t, i) => {
                 const on = guesses[p.id] === i
@@ -132,8 +132,8 @@ function Predict({
                     data-testid="predict-type"
                     aria-pressed={on}
                     onClick={() => toggle(p.id, i)}
-                    className={`flex min-h-[3.25rem] items-center gap-2.5 rounded-[3px] border px-4 text-left text-[0.95rem] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                      on ? 'border-fg bg-fg text-bg' : guesses[p.id] !== undefined ? 'border-line text-fg/35' : 'border-line text-fg hover:border-fg/60'
+                    className={`flex min-h-[3.25rem] items-center gap-2.5 rounded-xl border px-4 text-left text-[0.95rem] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                      on ? 'border-chosen bg-chosen text-chosen-fg' : guesses[p.id] !== undefined ? 'border-line bg-opt text-opt-fg opacity-45' : 'border-line bg-opt text-opt-fg hover:border-chosen'
                     }`}
                   >
                     <TypeDot type={t} size={7} />

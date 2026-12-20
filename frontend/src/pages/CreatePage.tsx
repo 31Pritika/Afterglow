@@ -139,7 +139,7 @@ export default function CreatePage() {
                 initial={{ opacity: 0, y: reduce ? 0 : 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, ease: EASE }}
-                className="mt-4 text-[clamp(1.9rem,5.4vw,3.2rem)] font-medium leading-[1.08] tracking-[-0.035em] text-fg"
+                className="mt-4 text-[clamp(1.9rem,5.4vw,3.2rem)] display leading-[1.08] text-fg"
               >
                 {prompt}
               </motion.blockquote>

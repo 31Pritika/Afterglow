@@ -49,7 +49,7 @@ export default function SortingFinale({ room }: { room: RoomView }) {
           <p className={EYEBROW}>The last light</p>
           {offline && <OfflineLabel />}
         </motion.div>
-        <motion.h1 {...fade(0.9 * scale)} className="mt-4 text-[clamp(2.6rem,11vw,4.6rem)] font-medium tracking-[-0.035em] leading-[1.02] text-fg">
+        <motion.h1 {...fade(0.9 * scale)} className="mt-4 text-[clamp(2.6rem,11vw,4.6rem)] display leading-[1.02] text-fg">
           {f.identity_name}
         </motion.h1>
         <motion.p {...fade(1.8 * scale, 8)} className="mt-4 text-[1.1rem] text-fg-2">

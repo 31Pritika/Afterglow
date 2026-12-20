@@ -49,7 +49,7 @@ export default function WritingScene({ lines, eyebrow = 'The host is writing', t
             initial={{ opacity: 0, y: reduce ? 0 : 6 }}
             animate={{ opacity: i === shown - 1 ? 1 : 0.3, y: 0 }}
             transition={{ duration: 0.3, ease: EASE }}
-            className="text-[clamp(1.5rem,4.6vw,2.3rem)] font-medium leading-[1.12] tracking-[-0.03em] text-fg"
+            className="text-[clamp(1.5rem,4.6vw,2.3rem)] display leading-[1.12] text-fg"
           >
             {line}
           </motion.li>

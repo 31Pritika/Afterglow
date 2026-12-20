@@ -6,14 +6,18 @@
  * accent), which flip with <html data-theme>.
  */
 @theme {
-  --color-paper: #f3f0e8;
-  --color-ink: #15130f;
-  --color-night: #0a0c0f;
-  --color-rust: #b4441b;
+  /* Winter dusk */
+  --color-cream: #fbf3e8;
+  --color-ink: #2e1f2b;
+  --color-apricot: #f6b98a;
+  --color-rose: #d98c8f;
+  --color-plum: #4b2a4a;
+  --color-night: #1e1a33;
+  --color-gold: #f5c56b;
 
   --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Newsreader", Georgia, serif;
+  --font-display: "Young Serif", Georgia, serif;
+  --font-serif: "Young Serif", Georgia, serif;
 
   --ease-glow: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -24,23 +28,41 @@
   --color-fg-2: var(--fg-2);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-btn: var(--btn);
+  --color-btn-fg: var(--btn-fg);
+  --color-opt: var(--opt);
+  --color-opt-fg: var(--opt-fg);
+  --color-chosen: var(--chosen);
+  --color-chosen-fg: var(--chosen-fg);
 }
 
 :root,
 [data-theme="day"] {
-  --bg: #f3f0e8;
-  --fg: #15130f;
-  --fg-2: #6b665c;
-  --line: rgba(21, 19, 15, 0.14);
-  --accent: #b4441b;
+  --bg: #fbf3e8;
+  --fg: #2e1f2b;
+  --fg-2: #6e5763;
+  --line: rgba(46, 31, 43, 0.14);
+  --accent: #a4505b;
+  --btn: #4b2a4a;
+  --btn-fg: #fbf3e8;
+  --opt: #fff8ee;
+  --opt-fg: #2e1f2b;
+  --chosen: #4b2a4a;
+  --chosen-fg: #fbf3e8;
   color-scheme: light;
 }
 [data-theme="night"] {
-  --bg: #0a0c0f;
-  --fg: #ece9e2;
-  --fg-2: #8d9096;
-  --line: rgba(236, 233, 226, 0.14);
-  --accent: #e07a4c;
+  --bg: #1e1a33;
+  --fg: #fbf3e8;
+  --fg-2: #b9adc4;
+  --line: rgba(251, 243, 232, 0.16);
+  --accent: #f5c56b;
+  --btn: #f5c56b;
+  --btn-fg: #2e1f2b;
+  --opt: #fbf3e8;
+  --opt-fg: #2e1f2b;
+  --chosen: #f5c56b;
+  --chosen-fg: #2e1f2b;
   color-scheme: dark;
 }
 
@@ -59,12 +81,21 @@ body {
 }
 ::selection { background: var(--fg); color: var(--bg); }
 
-/* Large, tightly set headlines. */
-.headline {
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
+/* Headlines: a warm, soft serif. */
+.headline,
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.015em;
 }
+.headline { line-height: 1.02; }
+
+/* Paper grain, on cream surfaces only. */
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .12 0 0 0 0 .17 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.grain,
+[data-theme="day"] body { background-image: var(--grain); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; transition: none; }

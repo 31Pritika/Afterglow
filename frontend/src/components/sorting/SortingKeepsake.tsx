@@ -33,11 +33,11 @@ const SortingKeepsake = forwardRef<HTMLElement, { f: SortFinaleView; offline?: b
     <article
       ref={ref}
       data-testid="keepsake"
-      className="relative bg-paper px-6 pb-7 pt-6 text-ink sm:px-10 sm:pb-9 sm:pt-8"
+      className="relative bg-cream px-6 pb-7 pt-6 text-ink sm:px-10 sm:pb-9 sm:pt-8"
     >
       <header className="flex items-baseline justify-between gap-4 border-b border-ink/15 pb-3 text-[0.8rem]">
         <p className="font-medium">{f.keepsake_name}</p>
-        <p data-testid="keepsake-date" className="shrink-0 text-[#6b665c] [font-variant-numeric:tabular-nums]">
+        <p data-testid="keepsake-date" className="shrink-0 text-ink/65 [font-variant-numeric:tabular-nums]">
           {dateOf(f.created_at)}
         </p>
       </header>
@@ -46,7 +46,7 @@ const SortingKeepsake = forwardRef<HTMLElement, { f: SortFinaleView; offline?: b
         <canvas ref={skyRef} aria-hidden className="block h-44 w-full sm:h-56" />
       </div>
 
-      <h2 data-testid="keepsake-identity" className="mt-7 font-serif text-[clamp(2.2rem,8.4vw,3.4rem)] leading-[1.02] tracking-[-0.02em]">
+      <h2 data-testid="keepsake-identity" className="mt-7 display text-[clamp(2.2rem,8.4vw,3.4rem)] leading-[1.04]">
         {f.identity_name}
       </h2>
       <div data-testid="keepsake-lines" className="mt-4 max-w-[34rem] space-y-1.5">
@@ -58,7 +58,7 @@ const SortingKeepsake = forwardRef<HTMLElement, { f: SortFinaleView; offline?: b
       </div>
 
       <section className="mt-9">
-        <p className="text-[0.8rem] text-[#6b665c]">The lanterns</p>
+        <p className="text-[0.8rem] text-ink/65">The lanterns</p>
         <ul className="mt-2 divide-y divide-ink/12 border-y border-ink/12">
           {f.members.map((m) => {
             const t = f.types[m.type_index]
@@ -77,7 +77,7 @@ const SortingKeepsake = forwardRef<HTMLElement, { f: SortFinaleView; offline?: b
 
       {f.promises.length > 0 && (
         <section className="mt-9">
-          <p className="text-[0.8rem] text-[#6b665c]">The promises</p>
+          <p className="text-[0.8rem] text-ink/65">The promises</p>
           <ul className="mt-2 divide-y divide-ink/12 border-y border-ink/12">
             {f.promises.map((p) => (
               <li key={p.from_id} data-testid="keepsake-promise" data-from={p.from_id} data-to={p.to_id} className="py-2.5 text-[1rem] leading-snug">
@@ -89,13 +89,13 @@ const SortingKeepsake = forwardRef<HTMLElement, { f: SortFinaleView; offline?: b
       )}
 
       <footer className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[0.8rem]">
-        <p className="text-[#6b665c]">Sorted by {hostShortName(f.host_name)}</p>
+        <p className="text-ink/65">Sorted by {hostShortName(f.host_name)}</p>
         <p className="flex items-center gap-1.5 font-semibold tracking-[-0.02em]">
-          <span aria-hidden className="h-[6px] w-[6px] rounded-full bg-rust" />
+          <span aria-hidden className="h-[6px] w-[6px] rounded-full bg-rose" />
           Afterglow
         </p>
       </footer>
-      {offline && <p className="mt-2 text-[0.75rem] text-[#6b665c]">Written by the offline host. Your choices are your own.</p>}
+      {offline && <p className="mt-2 text-[0.75rem] text-ink/65">Written by the offline host. Your choices are your own.</p>}
     </article>
   )
 })

@@ -92,7 +92,7 @@ export default function GlowStage({ room, onPromise, onAdvance }: Props) {
             <p className="mt-6 text-[0.82rem] text-fg-2">
               You <span className="text-fg/40">→</span> {names.get(made.to) ?? ''}
             </p>
-            <p className="mt-2 text-[clamp(1.9rem,8vw,2.8rem)] font-medium tracking-[-0.035em] leading-[1.1] text-fg">
+            <p className="mt-2 text-[clamp(1.9rem,8vw,2.8rem)] display leading-[1.1] text-fg">
               {s.promises[made.promise]}
             </p>
             <div className="mt-12">

@@ -6,6 +6,6 @@ export type Theme = 'day' | 'night'
 export function useTheme(theme: Theme) {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'day' ? '#f3f0e8' : '#0a0c0f')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'day' ? '#fbf3e8' : '#1e1a33')
   }, [theme])
 }

@@ -77,7 +77,7 @@ export default function SortingReveal({ room, onNext }: Props) {
             <motion.p
               data-testid="reveal-name"
               {...fade(0.2, 0)}
-              className="mt-8 text-[clamp(2.6rem,12vw,4.4rem)] font-medium tracking-[-0.035em] leading-none text-fg"
+              className="mt-8 text-[clamp(2.6rem,12vw,4.4rem)] display leading-none text-fg"
             >
               {card.name}
               <motion.span
@@ -104,7 +104,7 @@ export default function SortingReveal({ room, onNext }: Props) {
               <p
                 data-testid="reveal-type"
                 data-type-index={card.type_index}
-                className="mt-2 text-[clamp(2.3rem,10vw,3.6rem)] font-medium tracking-[-0.035em] leading-[1.02]"
+                className="mt-2 text-[clamp(2.3rem,10vw,3.6rem)] display leading-[1.02]"
                 style={{ color: type.hex }}
               >
                 {type.name}
@@ -150,7 +150,7 @@ export default function SortingReveal({ room, onNext }: Props) {
             <p className="text-[0.82rem]" style={{ color: `${type.hex}cc` }}>
               Say it out loud
             </p>
-            <p data-testid="talk-question" className="mt-5 text-[clamp(2.1rem,9vw,3.4rem)] font-medium tracking-[-0.035em] leading-[1.1] text-fg">
+            <p data-testid="talk-question" className="mt-5 text-[clamp(2.1rem,9vw,3.4rem)] display leading-[1.1] text-fg">
               {card.talk}
             </p>
             <AnimatePresence>

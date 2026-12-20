@@ -40,7 +40,7 @@ export default function OpenRoom({ packageId }: { packageId: string }) {
     <motion.section {...inView} className={`${GRID} gap-y-6 border-t border-line pb-28 pt-10 sm:pt-14`}>
       <h2 className="col-span-4 text-[0.88rem] text-fg-2 md:col-span-3">The room</h2>
       <div className="col-span-4 md:col-span-9">
-        <p className="text-[clamp(2rem,5vw,3.4rem)] font-medium leading-[1] tracking-[-0.04em]">Ready when you are.</p>
+        <p className="text-[clamp(2rem,5vw,3.4rem)] display leading-[1]">Ready when you are.</p>
         <p className="mt-3 max-w-[32rem] text-[0.98rem] leading-[1.55] text-fg-2">
           Opening the room gives you a code and a link to send. The page turns to night.
         </p>

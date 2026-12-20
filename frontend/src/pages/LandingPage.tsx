@@ -154,7 +154,7 @@ export default function LandingPage() {
                   className="border-t border-line pt-4 md:border-t-0 md:pt-0"
                 >
                   <span className="text-[0.88rem] text-accent [font-variant-numeric:tabular-nums]">{s.n}</span>
-                  <h3 className="mt-3 text-[1.55rem] font-medium leading-[1.1] tracking-[-0.03em] sm:text-[1.75rem]">{s.title}</h3>
+                  <h3 className="mt-3 text-[1.55rem] display leading-[1.1] sm:text-[1.75rem]">{s.title}</h3>
                   <p className="mt-3 max-w-[22rem] text-[0.98rem] leading-[1.55] text-fg-2">{s.body}</p>
                 </motion.li>
               ))}
@@ -162,7 +162,7 @@ export default function LandingPage() {
           </div>
 
           <div className={`${GRID} mt-24 border-t border-line pt-8 sm:mt-32`}>
-            <p className="col-span-4 text-[clamp(1.8rem,4.4vw,3.2rem)] font-medium leading-[1.05] tracking-[-0.035em] md:col-span-9 md:col-start-4">
+            <p className="col-span-4 text-[clamp(1.8rem,4.4vw,3.2rem)] display leading-[1.05] md:col-span-9 md:col-start-4">
               It doesn’t replace the call. It gives the call something to talk about.
             </p>
           </div>
