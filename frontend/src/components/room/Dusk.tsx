@@ -67,7 +67,7 @@ export default function Dusk({ ready, label, onDone }: { ready: boolean; label: 
           className="absolute inset-0"
           initial={{ opacity: 0 }}
           animate={ready ? { opacity: 1 } : undefined}
-          transition={{ duration: 0.35, delay: 0.15, ease }}
+          transition={{ duration: 0.2, ease }}
         >
           <RoomHorizon lit={lit} />
         </motion.div>
