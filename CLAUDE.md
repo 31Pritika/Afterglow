@@ -51,19 +51,26 @@ backend-tested, but no longer offered to new experiences.
 - Windows dev machine (PowerShell). Venv at backend/.venv.
 
 ## Design direction
-"Day → Night". Outside a room it is daylight: warm off-white paper, near-black ink, one deep
-burnt-orange accent used rarely; editorial, left-aligned 12-column grid, hairline rules, numbered
-sections. Opening or joining a room dims the page to night (`Dusk`, ~1.2s) and the lanterns light
-one by one: near-black with a slight cool tint, the lanterns are the only light.
-One grotesk for everything (Hanken Grotesk, large tight headlines, normal-case small labels);
-Newsreader serif only for the keepsake headline. Colours are semantic (`bg fg fg-2 line accent`)
-and flip with `<html data-theme>` (`useTheme`). Buttons: solid ink rectangles (2–4px radius),
-hairline secondaries; choices are hairline rectangles that invert when chosen. The keepsake is a
-light printed card with the constellation as a dark inset (same for the PNG).
-Motion: 200–300ms fades; the dusk is the one big moment; respect prefers-reduced-motion.
-AVOID: glow/gradient backgrounds, glassmorphism, particles outside the room sky, italics,
-letter-spaced uppercase labels, pills, drop shadows, centred hero layouts, marketing copy,
-em-dash-heavy sentences, Inter/Geist/Satoshi/General Sans/Instrument/Cormorant/Playfair/Fraunces.
+"Winter dusk": cozy, colourful, hand-crafted; Day → Night. Palette: cream #FBF3E8 (paper), ink
+#2E1F2B, apricot #F6B98A, dusty rose #D98C8F, plum #4B2A4A, night #1E1A33 (plum-navy, never black),
+window gold #F5C56B (lit windows and lanterns only). Colours are semantic (`bg fg fg-2 line accent
+btn opt chosen`) and flip with `<html data-theme>` (`useTheme`). Day buttons: plum with cream text;
+night buttons and selected options: gold with ink text; answer options are cream rectangles at night.
+Type: Young Serif for headlines (`.headline` / `.display`, weight 400, no decorative italics),
+Hanken Grotesk for UI text, normal-case small labels. Left-aligned 12-column grid, hairline rules.
+Shapes: friendly 12–16px corners on frames, inputs, options and the keepsake (not pills). Paper
+grain on cream surfaces only (`.grain`). Small hand-drawn touches: star, lantern mark, wavy rule.
+Signature illustration (`components/scene/DuskScene.tsx`, flat SVG, no gradients): sky in solid
+bands, a row of houses with different rooflines, gold windows with a small flat halo, lanterns
+rising. Landing hero = the full scene; the room = plum-navy sky with the same rooftops along the
+bottom and a last band of rose; the keepsake = a cream card with a dusk inset and the constellation.
+The transition (`Dusk`, ~1.2s) is a sunset: bands shift apricot → rose → plum → night, windows switch
+on one by one, then the lanterns light. Reduced motion: crossfade, static scene.
+Motion: 200–300ms fades; the sunset is the one big moment; respect prefers-reduced-motion.
+AVOID: glow fields, smooth gradients (esp. purple/blue), glassmorphism, particles outside the
+room sky, letter-spaced uppercase labels, pills, drop shadows, centred hero layouts, marketing
+copy, em-dash-heavy sentences, stock or AI images, Inter/Geist/Satoshi/General Sans/Instrument/
+Cormorant/Playfair/Fraunces.
 
 ## Working rules
 - Commit small and often (after each working step), conventional messages
