@@ -10,6 +10,19 @@ async function dimming(page: Page) {
   await page.waitForTimeout(300); // about half way through the dim
 }
 
+test('landing, at 1440 and 390', async ({ browser, baseURL }) => {
+  for (const [size, w] of [[DESKTOP, 1440], [PHONE, 390]] as const) {
+    const ctx = await browser.newContext({ viewport: size, baseURL });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await expect(page.getByTestId('dusk-scene')).toBeVisible();
+    await page.waitForTimeout(3200); // windows flicker on, lanterns on their way up
+    await page.screenshot({ path: `${SHOTS}/design-${w}-landing.png` });
+    await page.screenshot({ path: `${SHOTS}/design-${w}-landing-full.png`, fullPage: true });
+    await ctx.close();
+  }
+});
+
 test('day to night, at 1440 and 390', async ({ browser, baseURL }) => {
   test.setTimeout(180_000);
   const hostCtx = await browser.newContext({ viewport: DESKTOP, baseURL });
