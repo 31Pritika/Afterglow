@@ -18,7 +18,7 @@ for (const size of [
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Far apart this New Year’s?');
     await expect(page.getByText('a short game you play on your phones')).toBeVisible();
-    await expect(page.locator('figure canvas')).toBeVisible(); // the live sky preview
+    await expect(page.locator('figure svg')).toBeVisible(); // the dusk scene
     await expect(page.getByLabel(INPUT)).toBeVisible();
     await settle(page);
 

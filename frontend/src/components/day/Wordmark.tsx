@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
+import { LanternMark } from '../scene/DuskScene'
 
-/** "Afterglow", set plainly, with one small lit mark. */
+/** "Afterglow", with a small lit lantern. */
 export default function Wordmark({ to = '/' }: { to?: string }) {
   return (
     <Link to={to} aria-label="Afterglow home" className="inline-flex items-center gap-2 text-[1.02rem] font-semibold tracking-[-0.02em] text-fg">
-      <span aria-hidden className="h-[7px] w-[7px] rounded-full bg-accent" />
+      <LanternMark />
       Afterglow
     </Link>
   )

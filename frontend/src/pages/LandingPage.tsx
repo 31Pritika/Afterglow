@@ -2,9 +2,9 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PromptBox from '../components/PromptBox'
-import SkyFigure from '../components/day/SkyFigure'
 import Wordmark, { FRAME, GRID } from '../components/day/Wordmark'
 import { EMBER_BUTTON } from '../components/room/ui'
+import { DuskHero, LanternMark, StarMark, WavyRule } from '../components/scene/DuskScene'
 import { useTheme } from '../lib/theme'
 
 const EXAMPLES = [
@@ -80,7 +80,7 @@ export default function LandingPage() {
               </motion.p>
               <motion.h1
                 {...rise(1)}
-                className="headline mt-5 text-[clamp(2.9rem,10.4vw,6.6rem)] lg:text-[clamp(4.5rem,6.6vw,7.4rem)]"
+                className="headline mt-5 text-[clamp(2.7rem,10vw,6rem)] lg:text-[clamp(4rem,5.8vw,6.6rem)]"
               >
                 Far apart this New&nbsp;Year’s? Spend it <span className="text-accent">together</span> anyway.
               </motion.h1>
@@ -127,12 +127,12 @@ export default function LandingPage() {
 
             {/* The figure: what the room looks like, at a glance. */}
             <motion.figure {...rise(3)} className="col-span-4 md:col-span-5 lg:col-span-4 lg:col-start-9 md:pt-2">
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] bg-night">
-                <SkyFigure />
-                <p className="absolute left-4 top-4 text-[0.75rem] text-[#8d9096]">Room 7KQ2MD · 4 here</p>
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-plum">
+                <DuskHero animate={!reduce} />
+                <p className="absolute left-4 top-4 text-[0.75rem] text-cream/75">Room 7KQ2MD · 4 here</p>
               </div>
               <figcaption className="mt-3 flex gap-3 text-[0.82rem] leading-snug text-fg-2">
-                <span className="shrink-0 text-fg">Fig. 1</span>
+                <LanternMark className="mt-[2px]" />
                 <span>Four people in three cities. Every answer lifts your lantern a little higher, and everyone sees it rise.</span>
               </figcaption>
             </motion.figure>
@@ -140,8 +140,8 @@ export default function LandingPage() {
         </section>
 
         {/* ——— How it works ——— */}
-        <section id="how" className={`${FRAME} scroll-mt-4 pb-24 sm:pb-32`}>
-          <div className={`${GRID} gap-y-10 border-t border-line pt-8`}>
+        <section id="how" className="grain scroll-mt-4 bg-[#f3d9d2] py-16 sm:py-24">
+          <div className={`${FRAME} ${GRID} gap-y-10`}>
             <h2 className="col-span-4 text-[0.88rem] text-fg-2 md:col-span-3">How it works</h2>
             <ol className="col-span-4 grid gap-y-10 md:col-span-9 md:grid-cols-3 md:gap-x-6">
               {STEPS.map((s, i) => (
@@ -151,17 +151,23 @@ export default function LandingPage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-10%' }}
                   transition={{ duration: 0.3, ease: EASE, delay: reduce ? 0 : i * 0.08 }}
-                  className="border-t border-line pt-4 md:border-t-0 md:pt-0"
+                  className="border-t border-ink/15 pt-4 md:border-t-0 md:pt-0"
                 >
-                  <span className="text-[0.88rem] text-accent [font-variant-numeric:tabular-nums]">{s.n}</span>
+                  <span className="flex items-center gap-2 text-[0.88rem] text-accent [font-variant-numeric:tabular-nums]">
+                    <StarMark />
+                    {s.n}
+                  </span>
                   <h3 className="mt-3 text-[1.55rem] display leading-[1.1] sm:text-[1.75rem]">{s.title}</h3>
                   <p className="mt-3 max-w-[22rem] text-[0.98rem] leading-[1.55] text-fg-2">{s.body}</p>
                 </motion.li>
               ))}
             </ol>
           </div>
+        </section>
 
-          <div className={`${GRID} mt-24 border-t border-line pt-8 sm:mt-32`}>
+        <section className={`${FRAME} py-20 sm:py-28`}>
+          <div className={GRID}>
+            <WavyRule className="col-span-4 mb-8 max-w-[14rem] text-accent md:col-span-9 md:col-start-4" />
             <p className="col-span-4 text-[clamp(1.8rem,4.4vw,3.2rem)] display leading-[1.05] md:col-span-9 md:col-start-4">
               It doesn’t replace the call. It gives the call something to talk about.
             </p>

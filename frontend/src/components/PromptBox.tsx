@@ -48,7 +48,7 @@ const PromptBox = forwardRef<HTMLTextAreaElement, Props>(function PromptBox(
   return (
     <div className="relative">
       <p aria-hidden className="text-[0.82rem] text-fg-2">Your evening, in one sentence</p>
-      <div className="relative mt-3">
+      <div className={`relative mt-3 rounded-xl border bg-opt px-5 pt-4 transition-colors duration-200 ${focused ? 'border-fg/45' : 'border-line'}`}>
         <textarea
           ref={(el) => {
             innerRef.current = el
@@ -70,7 +70,7 @@ const PromptBox = forwardRef<HTMLTextAreaElement, Props>(function PromptBox(
           className="relative z-10 block min-h-[4.5rem] w-full resize-none bg-transparent pb-4 text-[1.3rem] leading-[1.35] tracking-[-0.015em] text-fg caret-accent outline-none sm:text-[1.5rem]"
         />
         {!value && (
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 text-[1.3rem] leading-[1.35] tracking-[-0.015em] text-fg/30 sm:text-[1.5rem]">
+          <div aria-hidden className="pointer-events-none absolute inset-x-5 top-4 text-[1.3rem] leading-[1.35] tracking-[-0.015em] text-fg/30 sm:text-[1.5rem]">
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={idx}
@@ -87,15 +87,6 @@ const PromptBox = forwardRef<HTMLTextAreaElement, Props>(function PromptBox(
         )}
       </div>
 
-      {/* hairline underline that inks in on focus */}
-      <div className="relative h-px w-full bg-line">
-        <motion.div
-          className="absolute inset-0 origin-left bg-fg"
-          initial={false}
-          animate={{ scaleX: focused ? 1 : 0, opacity: focused ? 1 : 0 }}
-          transition={{ duration: reduce ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
-        />
-      </div>
     </div>
   )
 })
