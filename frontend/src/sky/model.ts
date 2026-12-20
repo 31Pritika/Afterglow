@@ -69,6 +69,8 @@ export type SkyEvent =
   | { type: 'burst'; id: string }
   /** The sorting reveal says when the current player's colour may show (after the suspense). */
   | { type: 'release'; id: string }
+  /** Day has dimmed to night: light every lantern again, one by one. */
+  | { type: 'ignite' }
   | { type: 'gust' }
   | { type: 'thread'; from: string; to: string }
 

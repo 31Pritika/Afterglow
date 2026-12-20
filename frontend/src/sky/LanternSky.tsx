@@ -4,12 +4,12 @@ import { skyBus } from './bus'
 import { deriveSky, diffSky, EMPTY_SKY, isEmptySky, type SkyScene } from './model'
 import { SkyRenderer } from './renderer'
 
-type Props = { view: RoomView | PublicRoomView | null; creds: Creds | null }
+type Props = { view: RoomView | PublicRoomView | null; creds: Creds | null; hidden?: boolean }
 
 const SPARK_GAP_MS = 1000
 
 /** The shared world behind every room screen: one lantern per player, drawn from the room view. */
-export default function LanternSky({ view, creds }: Props) {
+export default function LanternSky({ view, creds, hidden = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rendererRef = useRef<SkyRenderer | null>(null)
   const sceneRef = useRef<SkyScene>(EMPTY_SKY)
@@ -94,7 +94,7 @@ export default function LanternSky({ view, creds }: Props) {
         ref={canvasRef}
         data-testid="sky"
         aria-hidden
-        className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+        className={`pointer-events-none fixed inset-0 z-0 h-full w-full bg-night ${hidden ? 'opacity-0' : ''}`}
       />
       <SkyCaption scene={scene} />
     </>

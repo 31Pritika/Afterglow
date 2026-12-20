@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createRoom } from '../lib/api'
 import { saveCreds } from '../lib/identity'
+import { GRID } from './day/Wordmark'
+import { EMBER_BUTTON, NAME_INPUT } from './room/ui'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
@@ -17,7 +19,7 @@ export default function OpenRoom({ packageId }: { packageId: string }) {
     initial: { opacity: 0, y: reduce ? 0 : 14 },
     whileInView: { opacity: 1, y: 0 },
     viewport: { once: true, margin: '-10%' },
-    transition: { duration: 1, ease: EASE },
+    transition: { duration: 0.3, ease: EASE },
   }
 
   const openRoom = async () => {
@@ -27,7 +29,7 @@ export default function OpenRoom({ packageId }: { packageId: string }) {
     try {
       const { code, player_id, token } = await createRoom(packageId, name.trim())
       saveCreds(code, { player_id, token })
-      navigate(`/r/${code}`)
+      navigate(`/r/${code}`, { state: { dusk: true } }) // the room opens with day dimming to night
     } catch (e) {
       setError((e as Error).message)
       setPending(false)
@@ -35,47 +37,42 @@ export default function OpenRoom({ packageId }: { packageId: string }) {
   }
 
   return (
-    <motion.section {...inView} className="border-t border-parchment/10 pb-28 pt-16">
-      <p className="font-display text-[1.9rem] font-light leading-tight text-parchment sm:text-[2.3rem]">
-        Ready when you are.
-      </p>
-      <form
-        className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-end"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void openRoom()
-        }}
-      >
-        <label className="block flex-1">
-          <span className="text-[0.68rem] tracking-[0.32em] text-parchment/45">YOUR NAME</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={24}
-            autoComplete="given-name"
-            placeholder="What should everyone call you?"
-            className="mt-2 block w-full border-b border-parchment/20 bg-transparent pb-3 font-display text-[1.4rem] text-parchment caret-ember outline-none transition-colors duration-500 placeholder:italic placeholder:text-parchment/25 focus:border-ember"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={!name.trim() || pending}
-          className="group inline-flex shrink-0 items-center justify-center gap-3 self-start rounded-full border border-ember bg-ember px-7 py-3.5 text-[0.95rem] font-medium text-ink shadow-[0_8px_40px_-8px_rgba(232,147,58,0.6)] transition-all duration-700 ease-glow enabled:hover:bg-ember-glow focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember-glow disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ember-glow/45 disabled:shadow-none sm:self-auto"
+    <motion.section {...inView} className={`${GRID} gap-y-6 border-t border-line pb-28 pt-10 sm:pt-14`}>
+      <h2 className="col-span-4 text-[0.88rem] text-fg-2 md:col-span-3">The room</h2>
+      <div className="col-span-4 md:col-span-9">
+        <p className="text-[clamp(2rem,5vw,3.4rem)] font-medium leading-[1] tracking-[-0.04em]">Ready when you are.</p>
+        <p className="mt-3 max-w-[32rem] text-[0.98rem] leading-[1.55] text-fg-2">
+          Opening the room gives you a code and a link to send. The page turns to night.
+        </p>
+        <form
+          className="mt-8 flex max-w-[40rem] flex-col gap-6 sm:flex-row sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void openRoom()
+          }}
         >
-          {pending ? 'Opening…' : 'Open the room'}
-          <span aria-hidden className="transition-transform duration-500 ease-glow group-enabled:group-hover:translate-x-1">→</span>
-        </button>
-      </form>
-      {error && (
-        <motion.p
-          role="alert"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="mt-6 font-display text-lg italic text-ember-glow/80"
-        >
-          {error}
-        </motion.p>
-      )}
+          <label className="block flex-1">
+            <span className="text-[0.82rem] text-fg-2">Your name</span>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={24}
+              autoComplete="given-name"
+              placeholder="What should everyone call you?"
+              className={NAME_INPUT}
+            />
+          </label>
+          <button type="submit" disabled={!name.trim() || pending} className={`${EMBER_BUTTON} self-start sm:self-auto`}>
+            {pending ? 'Opening…' : 'Open the room'}
+            <span aria-hidden className="transition-transform duration-200 group-enabled:group-hover:translate-x-0.5">→</span>
+          </button>
+        </form>
+        {error && (
+          <p role="alert" className="mt-5 text-[1rem] text-accent">
+            {error}
+          </p>
+        )}
+      </div>
     </motion.section>
   )
 }

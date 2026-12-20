@@ -32,6 +32,7 @@ type Lantern = {
   alpha: number
   bornAt: number
   pulseAt: number
+  litAt: number // an ignite holds the lantern dark until then
 }
 
 type Decoy = {
@@ -144,6 +145,7 @@ export class SkyRenderer {
         alpha: firstEver || twin ? 1 : 0,
         bornAt: -1e9,
         pulseAt: -1e9,
+        litAt: -1e9,
       }
       Object.assign(l, { name: s.name, rgb: s.rgb, order: s.order, you: s.you, risen: s.risen, lift: s.lift ?? (s.risen ? 1 : 0) })
       next.set(s.id, l)
@@ -240,6 +242,16 @@ export class SkyRenderer {
           const v = 26 + Math.random() * 36
           this.ember(l.rgb, l.x, l.y, Math.cos(a) * v, Math.sin(a) * v - 10, 1.3 + Math.random() * 0.8)
         }
+        break
+      }
+      case 'ignite': {
+        // Day has just dimmed to night: the lanterns light one by one, in seat order.
+        const ls = [...this.lanterns.values()].sort((a, b) => a.order - b.order)
+        ls.forEach((l, i) => {
+          l.alpha = 0
+          l.litAt = this.reduced ? t : t + i * 0.16
+          l.bornAt = this.reduced ? -1e9 : l.litAt
+        })
         break
       }
       case 'gust':
@@ -395,7 +407,7 @@ export class SkyRenderer {
         l.x += (l.tx - l.x) * follow(0.9)
         l.y += (l.ty - l.y) * follow(l.ty < l.y ? 0.6 : 0.9) // rise slowly, settle a little quicker
       }
-      if (l.alpha < 1) {
+      if (l.alpha < 1 && t >= l.litAt) {
         l.alpha = Math.min(1, l.alpha + dt / (this.reduced ? 0.4 : 0.9))
         busy = true
       }
@@ -509,7 +521,7 @@ export class SkyRenderer {
       const high = clamp01((this.horizonY() - l.y) / (this.H * 0.2))
       ctx.globalAlpha = l.alpha * (l.you ? 0.85 : 0.55) * (1 - high * 0.45)
       ctx.fillStyle = '#efe4d2'
-      ctx.font = '500 10px "Instrument Sans", system-ui, sans-serif'
+      ctx.font = '500 10px "Hanken Grotesk", system-ui, sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
       ctx.fillText(l.name.length > 10 ? `${l.name.slice(0, 9)}…` : l.name, x, y + 15)
