@@ -22,20 +22,20 @@ export function paintKeepsakeSky(canvas: HTMLCanvasElement, lanterns: KeepsakeLa
   // a scatter of faint stars
   let seed = 31
   const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
-  for (let i = 0; i < Math.round((W * H) / 1800); i++) {
+  for (let i = 0; i < Math.round((W * H) / 2400); i++) {
     ctx.globalAlpha = 0.12 + rand() * 0.4
     ctx.fillStyle = rand() > 0.8 ? '#f5c56b' : '#fbf3e8'
     ctx.beginPath()
-    ctx.arc(rand() * W, rand() * H, 0.3 + rand() * 0.7, 0, Math.PI * 2)
+    ctx.arc(rand() * W, rand() * H * 0.62, 0.3 + rand() * 0.7, 0, Math.PI * 2)
     ctx.fill()
   }
 
   const rx = W * 0.34
-  const ry = H * 0.3
+  const ry = H * 0.22
   const at = new Map(
     lanterns.map((l, i) => {
       const s = constellationSpot(i, lanterns.length, l.id)
-      return [l.id, { x: W / 2 + s.x * rx, y: H * 0.47 + s.y * ry, l }]
+      return [l.id, { x: W / 2 + s.x * rx, y: H * 0.36 + s.y * ry, l }] // in the sky, above the rooftops
     }),
   )
   const points = [...at.values()]

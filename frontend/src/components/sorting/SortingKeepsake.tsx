@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useRef } from 'react'
 import { hexRgb, type SortFinaleView } from '../../lib/api'
 import { paintKeepsakeSky } from '../../sky/keepsake'
+import { CardScene, LanternMark, WavyRule } from '../scene/DuskScene'
 import type { Rgb } from '../../sky/model'
 import { hostShortName } from '../room/ui'
 import { promiseText } from './lib'
@@ -28,12 +29,12 @@ const SortingKeepsake = forwardRef<HTMLElement, { f: SortFinaleView; offline?: b
     return () => ro.disconnect()
   }, [f])
 
-  // Fixed paper-and-ink colours: the card is printed matter, the same on a day page or in the night room.
+  // Fixed cream-and-ink colours: the card is printed matter, the same on a day page or in the night room.
   return (
     <article
       ref={ref}
       data-testid="keepsake"
-      className="relative bg-cream px-6 pb-7 pt-6 text-ink sm:px-10 sm:pb-9 sm:pt-8"
+      className="grain relative rounded-2xl bg-cream px-6 pb-7 pt-6 text-ink sm:px-10 sm:pb-9 sm:pt-8"
     >
       <header className="flex items-baseline justify-between gap-4 border-b border-ink/15 pb-3 text-[0.8rem]">
         <p className="font-medium">{f.keepsake_name}</p>
@@ -42,13 +43,16 @@ const SortingKeepsake = forwardRef<HTMLElement, { f: SortFinaleView; offline?: b
         </p>
       </header>
 
-      <div className="mt-5 overflow-hidden rounded-[2px] bg-night">
-        <canvas ref={skyRef} aria-hidden className="block h-44 w-full sm:h-56" />
+      {/* a small dusk over the rooftops, with their constellation in the sky */}
+      <div className="relative mt-5 h-52 overflow-hidden rounded-xl bg-night sm:h-64">
+        <CardScene />
+        <canvas ref={skyRef} aria-hidden className="absolute inset-0 block h-full w-full" />
       </div>
 
       <h2 data-testid="keepsake-identity" className="mt-7 display text-[clamp(2.2rem,8.4vw,3.4rem)] leading-[1.04]">
         {f.identity_name}
       </h2>
+      <WavyRule className="mt-5 max-w-[9rem] text-rose" />
       <div data-testid="keepsake-lines" className="mt-4 max-w-[34rem] space-y-1.5">
         {f.identity_lines.map((l, i) => (
           <p key={i} className="text-[1.02rem] leading-[1.5] text-ink/80">
@@ -91,7 +95,7 @@ const SortingKeepsake = forwardRef<HTMLElement, { f: SortFinaleView; offline?: b
       <footer className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[0.8rem]">
         <p className="text-ink/65">Sorted by {hostShortName(f.host_name)}</p>
         <p className="flex items-center gap-1.5 font-semibold tracking-[-0.02em]">
-          <span aria-hidden className="h-[6px] w-[6px] rounded-full bg-rose" />
+          <LanternMark />
           Afterglow
         </p>
       </footer>

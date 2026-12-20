@@ -46,7 +46,7 @@ export default function KeepsakePage() {
               </Link>
             </div>
             <div className="col-span-4 md:col-span-7 lg:col-span-6 lg:col-start-7">
-              <div className="border border-line">
+              <div className="rounded-2xl border border-line">
                 <SortingKeepsake f={f} />
               </div>
             </div>
