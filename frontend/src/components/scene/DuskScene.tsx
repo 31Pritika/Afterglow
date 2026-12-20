@@ -98,7 +98,7 @@ function Lantern({ x, y, s = 1, delay, still, rise }: { x: number; y: number; s?
     : undefined
   return (
     <g className={rise ? 'ds-lantern' : undefined} style={style}>
-      <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <g transform={`translate(${x} ${rise ? y : y + (still ?? 0)}) scale(${s})`}>
         <circle r={13} fill={GOLD} opacity={0.22} />
         <path d="M-5.5-8H5.5L7.5 5C7.5 8 5 9 0 9C-5 9-7.5 8-7.5 5Z" fill={GOLD} />
         <path d="M-4.5-8H4.5V-10H-4.5Z" fill="#7a4a3a" />
